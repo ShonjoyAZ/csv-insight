@@ -35,3 +35,21 @@ column. No dependencies, no notebook, no upload.
   `--markdown` for reports.
 - **Fast on big files** — one streaming pass, `--max-rows` to bound memory.
 
+## Install
+
+Requires Python 3.11+ (standard library only).
+
+```bash
+git clone https://github.com/ShonjoyAZ/csv-insight.git
+cd csv-insight
+python3 -m venv .venv && . .venv/bin/activate
+pip install .
+csv-insight --version
+```
+
+From a checkout, without installing:
+
+```bash
+PYTHONPATH=. python3 -m csv_insight.cli --version
+```
+
