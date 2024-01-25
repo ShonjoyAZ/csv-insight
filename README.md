@@ -166,3 +166,26 @@ $ csv-insight columns tests/data/clean.csv --json | head -14
     },
 ```
 
+## What each metric means
+
+| Metric | Definition |
+| --- | --- |
+| `rows` | Data rows after the header (blank lines are skipped). |
+| `columns` | Header fields; headerless files get `column_1 … column_N`. |
+| `ragged rows` | Rows whose field count differs from the header. Short rows are padded with empty cells, long rows are truncated to the header width. |
+| `duplicate rows` | Rows that repeat an earlier row exactly. |
+| `type` | `boolean`, `integer`, `float`, `date` or `string`, chosen as the tightest type every non-null value satisfies. `0`/`1` count as integers, not booleans. |
+| `conf` | Share of non-null values that parse as the inferred type (0–1). For `string` it is the share of values that are *not* something more specific, so a half-numeric column scores around 0.5. `*` marks a type decided from a sample. |
+| `nulls` | Count and percentage of empty or whitespace-only cells. |
+| `distinct` | Number of different non-null values; `+` means the 100,000-value tracking cap was hit. |
+| `min` / `max` | Numeric bounds for numeric columns, lexicographic for text and dates. |
+| `mean`, `median` | Arithmetic mean and 50th percentile. For booleans, `mean` is the share of true values. |
+| `stdev` | Sample standard deviation (`n-1`), shown only when at least two values exist. |
+| `outliers` | Values outside `q1 - 1.5·IQR` … `q3 + 1.5·IQR`, with quartiles linearly interpolated. |
+| `min len` / `max len` / `mean len` | Character counts of non-null text values. |
+| `top values` | Most frequent values with count and share of the column's non-null cells. |
+| `histogram` | Evenly spaced numeric buckets (default 10, capped by distinct values) with counts. |
+| `correlation` | Pearson r over the values both columns share; `—` when fewer than three pairs or zero variance. |
+| `quality` | `40·completeness + 25·conf + 20·stability + 15·informativeness`, clamped to 0–100. Completeness is `1 − null_pct`, stability is `1 − outlier_pct` for numeric columns (always 1 for text), informativeness is 0 for a constant column and 1 otherwise. |
+| grade | A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, anything lower is F. |
+
