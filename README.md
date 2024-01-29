@@ -189,3 +189,17 @@ $ csv-insight columns tests/data/clean.csv --json | head -14
 | `quality` | `40·completeness + 25·conf + 20·stability + 15·informativeness`, clamped to 0–100. Completeness is `1 − null_pct`, stability is `1 − outlier_pct` for numeric columns (always 1 for text), informativeness is 0 for a constant column and 1 otherwise. |
 | grade | A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60, anything lower is F. |
 
+## Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | Report produced. A file with zero rows is still a valid report (with a warning). |
+| 1 | Could not read the file: missing path, directory, unreadable bytes, CSV parse error. |
+| 2 | Usage error: unknown subcommand, bad flag value, mutually exclusive flags. |
+
+```bash
+csv-insight profile missing.csv; echo "exit=$?"
+# csv-insight: no such file: missing.csv
+# exit=1
+```
+
