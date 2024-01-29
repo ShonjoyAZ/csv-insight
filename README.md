@@ -203,3 +203,38 @@ csv-insight profile missing.csv; echo "exit=$?"
 # exit=1
 ```
 
+## Project structure
+
+```text
+csv-insight/
+├── pyproject.toml           # packaging, console script, version 1.6.0
+├── csv_insight/
+│   ├── __init__.py          # __version__
+│   ├── reader.py            # encoding/delimiter/header detection, streaming rows
+│   ├── infer.py             # streaming type inference with confidence
+│   ├── profile.py           # ColumnProfile, DatasetProfile, statistics, quality
+│   ├── correlate.py         # Pearson correlation matrix
+│   ├── render.py            # unicode tables, bar histograms, JSON, Markdown
+│   └── cli.py               # argparse entry point and exit codes
+├── tests/
+│   ├── data/                # clean, ragged, mixed, semicolon, quoted newlines,
+│   │                        # empty, dates, BOM and headerless fixtures
+│   ├── support.py           # fixture path helpers
+│   ├── test_reader.py       # detection, headers, row iteration
+│   ├── test_infer.py        # parsers, type detection, confidence
+│   ├── test_profile.py      # statistics, histograms, outliers, quality
+│   ├── test_correlate.py    # Pearson r and matrix guards
+│   ├── test_render.py       # tables, bars, JSON, Markdown
+│   └── test_cli.py          # subcommands, formats, exit codes
+├── README.md
+├── CHANGELOG.md
+├── LICENSE
+└── .gitignore
+```
+
+Run the suite:
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
