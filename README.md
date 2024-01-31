@@ -238,3 +238,6 @@ Run the suite:
 python3 -m unittest discover -s tests -t .
 ```
 
+## License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Shonjoy.
