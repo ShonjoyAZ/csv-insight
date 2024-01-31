@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "csv-insight"
+version = "1.1.0"
+description = "Profile CSV files: schema detection, nulls, statistics, histograms, correlation and a quality score"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Shonjoy", email = "shonjoy@users.noreply.github.com" }]
+keywords = ["csv", "profiling", "data-quality", "statistics", "cli", "eda"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Utilities",
+]
+dependencies = []
+
+[project.scripts]
+csv-insight = "csv_insight.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ShonjoyAZ/csv-insight"
+Source = "https://github.com/ShonjoyAZ/csv-insight"
+Issues = "https://github.com/ShonjoyAZ/csv-insight/issues"
+
+[tool.setuptools]
+packages = ["csv_insight"]
