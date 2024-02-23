@@ -18,3 +18,7 @@ EXIT_ERROR = 1
 EXIT_USAGE = 2
 
 
+class CliError(RuntimeError):
+    """A failure that ends the run with :data:`EXIT_ERROR`."""
+
+
