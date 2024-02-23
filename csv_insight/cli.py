@@ -1,0 +1,20 @@
+"""Command line interface for csv-insight."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .infer import DEFAULT_SAMPLE
+from .profile import DatasetProfile, profile_document
+from .reader import CsvError, CsvReader
+from .render import render_columns, render_json, render_markdown, render_report
+
+EXIT_OK = 0
+EXIT_ERROR = 1
+EXIT_USAGE = 2
+
+
