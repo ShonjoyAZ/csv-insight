@@ -22,3 +22,13 @@ class CliError(RuntimeError):
     """A failure that ends the run with :data:`EXIT_ERROR`."""
 
 
+def _non_negative(raw: str) -> int:
+    try:
+        value = int(raw)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(f"{raw!r} is not an integer") from exc
+    if value < 0:
+        raise argparse.ArgumentTypeError("must not be negative")
+    return value
+
+
