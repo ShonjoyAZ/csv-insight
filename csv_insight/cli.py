@@ -32,3 +32,10 @@ def _non_negative(raw: str) -> int:
     return value
 
 
+def _positive(raw: str) -> int:
+    value = _non_negative(raw)
+    if value == 0:
+        raise argparse.ArgumentTypeError("must be greater than zero")
+    return value
+
+
