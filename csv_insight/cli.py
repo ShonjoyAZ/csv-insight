@@ -39,3 +39,12 @@ def _positive(raw: str) -> int:
     return value
 
 
+def _delimiter(raw: str) -> str:
+    text = raw.replace("\\t", "\t")
+    if text.lower() == "tab":
+        return "\t"
+    if len(text) != 1:
+        raise argparse.ArgumentTypeError("delimiter must be a single character (or 'tab')")
+    return text
+
+
