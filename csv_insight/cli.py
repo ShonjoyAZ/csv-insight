@@ -48,3 +48,66 @@ def _delimiter(raw: str) -> str:
     return text
 
 
+def build_parser() -> argparse.ArgumentParser:
+    """Construct the argparse tree."""
+    parser = argparse.ArgumentParser(
+        prog="csv-insight",
+        description="Profile CSV files: schema, nulls, statistics, histograms and quality.",
+    )
+    parser.add_argument("--version", action="version", version=f"csv-insight {__version__}")
+    subparsers = parser.add_subparsers(dest="command", metavar="command")
+
+    def add_file_options(target: argparse.ArgumentParser) -> None:
+        target.add_argument("file", help="CSV file to inspect")
+        target.add_argument("--encoding", help="force a text encoding (default: detect)")
+        target.add_argument(
+            "--delimiter", type=_delimiter, help="force a delimiter, e.g. ',' or 'tab'"
+        )
+        target.add_argument(
+            "--no-header", action="store_true", help="treat the first row as data"
+        )
+        target.add_argument(
+            "--max-rows", type=_non_negative, metavar="N", help="stop after N data rows"
+        )
+
+    def add_format_options(target: argparse.ArgumentParser) -> None:
+        group = target.add_mutually_exclusive_group()
+        group.add_argument("--json", action="store_true", help="machine-readable output")
+        group.add_argument("--markdown", action="store_true", help="Markdown report")
+
+    profile = subparsers.add_parser("profile", help="full profile of a CSV file")
+    add_file_options(profile)
+    add_format_options(profile)
+    profile.add_argument(
+        "--no-correlation", action="store_true", help="skip the Pearson correlation matrix"
+    )
+    profile.add_argument(
+        "--sample",
+        type=_positive,
+        default=DEFAULT_SAMPLE,
+        metavar="N",
+        help=f"decide types from N values, verify the rest (default: {DEFAULT_SAMPLE})",
+    )
+    profile.add_argument(
+        "--buckets", type=_positive, default=10, metavar="N", help="histogram buckets (default: 10)"
+    )
+    profile.add_argument(
+        "--top", type=_positive, default=5, metavar="N", help="most frequent values per column"
+    )
+    profile.set_defaults(func=cmd_profile)
+
+    columns = subparsers.add_parser("columns", help="column names, inferred types and completeness")
+    add_file_options(columns)
+    add_format_options(columns)
+    columns.add_argument(
+        "--sample",
+        type=_positive,
+        default=DEFAULT_SAMPLE,
+        metavar="N",
+        help=f"decide types from N values, verify the rest (default: {DEFAULT_SAMPLE})",
+    )
+    columns.set_defaults(func=cmd_columns)
+
+    return parser
+
+
