@@ -111,3 +111,27 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _profile(args: argparse.Namespace) -> DatasetProfile:
+    path = Path(args.file).expanduser()
+    try:
+        reader = CsvReader(
+            path,
+            encoding=getattr(args, "encoding", None),
+            delimiter=getattr(args, "delimiter", None),
+            has_header=False if getattr(args, "no_header", False) else None,
+        )
+        document = reader.read(max_rows=getattr(args, "max_rows", None))
+    except CsvError as exc:
+        raise CliError(str(exc)) from exc
+    except OSError as exc:
+        raise CliError(f"cannot read {path}: {exc}") from exc
+
+    return profile_document(
+        document,
+        sample_size=getattr(args, "sample", DEFAULT_SAMPLE),
+        histogram_buckets=getattr(args, "buckets", 10),
+        top_values=getattr(args, "top", 5),
+        correlation=not getattr(args, "no_correlation", False),
+    )
+
+
