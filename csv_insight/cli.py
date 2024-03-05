@@ -135,3 +135,14 @@ def _profile(args: argparse.Namespace) -> DatasetProfile:
     )
 
 
+def cmd_profile(args: argparse.Namespace) -> int:
+    profile = _profile(args)
+    if args.json:
+        print(render_json(profile))
+    elif args.markdown:
+        sys.stdout.write(render_markdown(profile))
+    else:
+        print(render_report(profile))
+    return EXIT_OK
+
+
