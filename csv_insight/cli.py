@@ -146,3 +146,39 @@ def cmd_profile(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_columns(args: argparse.Namespace) -> int:
+    profile = _profile(args)
+    if args.json:
+        payload = {
+            "file": str(profile.path),
+            "rows": profile.row_count,
+            "columns": [
+                {
+                    "name": column.name,
+                    "position": column.position,
+                    "type": column.type.value,
+                    "confidence": column.confidence,
+                    "null_pct": column.null_pct,
+                    "distinct": column.distinct,
+                }
+                for column in profile.columns
+            ],
+        }
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+    elif args.markdown:
+        header = "| Column | Type | Confidence | Nulls | Distinct | Quality |"
+        divider = "| --- | --- | --- | --- | --- | --- |"
+        rows = [
+            f"| {c.name} | {c.type.value} | {c.confidence:.2f} | {c.null_pct:.1f}% | "
+            f"{c.distinct} | {c.quality_score:.1f} |"
+            for c in profile.columns
+        ]
+        print("\n".join([header, divider, *rows]))
+    else:
+        print(f"{profile.path.name}: {profile.row_count} rows × {profile.column_count} columns")
+        print(render_columns(profile))
+        for warning in profile.warnings:
+            print(f"! {warning}", file=sys.stderr)
+    return EXIT_OK
+
+
