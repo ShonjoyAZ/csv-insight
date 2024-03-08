@@ -182,3 +182,24 @@ def cmd_columns(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def main(argv: list[str] | None = None) -> int:
+    """Entry point used by the console script and ``python -m csv_insight.cli``."""
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if not getattr(args, "func", None):
+        parser.print_help()
+        return EXIT_USAGE
+    try:
+        return int(args.func(args))
+    except CliError as exc:
+        print(f"csv-insight: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except ValueError as exc:
+        print(f"csv-insight: {exc}", file=sys.stderr)
+        return EXIT_ERROR
+    except BrokenPipeError:  # pragma: no cover - piping into head
+        return EXIT_OK
+    except KeyboardInterrupt:  # pragma: no cover - interactive
+        return EXIT_ERROR
+
+
