@@ -52,3 +52,32 @@ class ProfileOutputTests(unittest.TestCase):
         self.assertTrue(self.out.endswith("\n"))
 
 
+class JsonOutputTests(unittest.TestCase):
+    def test_profile_json(self) -> None:
+        code, out, _ = run_cli("profile", data_path("clean.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(payload["rows"], 12)
+        self.assertEqual(payload["columns"], 6)
+        self.assertEqual(payload["grade"], "A")
+        self.assertEqual(len(payload["column_profiles"]), 6)
+        self.assertIn("matrix", payload["correlation"])
+
+    def test_json_column_shape(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--json")
+        column = json.loads(out)["column_profiles"][3]
+        self.assertEqual(column["name"], "age")
+        self.assertEqual(column["type"], "integer")
+        self.assertEqual(column["null_count"], 0)
+
+    def test_no_correlation_flag(self) -> None:
+        code, out, _ = run_cli("profile", data_path("clean.csv"), "--json", "--no-correlation")
+        payload = json.loads(out)
+        self.assertEqual(code, EXIT_OK)
+        self.assertIsNone(payload["correlation"])
+
+    def test_no_correlation_in_report(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--no-correlation")
+        self.assertIn("--no-correlation", out)
+
+
