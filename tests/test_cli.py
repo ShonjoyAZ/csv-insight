@@ -116,3 +116,54 @@ class ColumnSubcommandTests(unittest.TestCase):
         self.assertIn("header width", err)
 
 
+class OptionTests(unittest.TestCase):
+    def test_max_rows(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--max-rows", "3", "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["rows"], 3)
+        self.assertTrue(payload["truncated"])
+
+    def test_delimiter_override(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--delimiter", ";", "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["columns"], 1, "with ';' the whole line is one column")
+
+    def test_delimiter_option_accepts_tab_keyword(self) -> None:
+        code, out, _ = run_cli("profile", data_path("clean.csv"), "--delimiter", "tab", "--json")
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(json.loads(out)["columns"], 1)
+
+    def test_no_header(self) -> None:
+        _, out, _ = run_cli("profile", data_path("headerless.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual([column["name"] for column in payload["column_profiles"]],
+                         ["column_1", "column_2", "column_3"])
+        self.assertEqual(payload["rows"], 3)
+
+    def test_no_header_override_on_headered_file(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--no-header", "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["rows"], 13)
+        self.assertEqual(payload["column_profiles"][0]["name"], "column_1")
+
+    def test_encoding_override(self) -> None:
+        _, out, _ = run_cli("profile", data_path("bom.csv"), "--encoding", "utf-8", "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["encoding"], "utf-8")
+
+    def test_sample_size_marks_confidence(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--sample", "3", "--json")
+        payload = json.loads(out)
+        self.assertTrue(payload["column_profiles"][0]["sampled"])
+
+    def test_buckets_option(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--buckets", "3", "--json")
+        column = json.loads(out)["column_profiles"][3]
+        self.assertLessEqual(len(column["histogram"]), 3)
+
+    def test_top_option(self) -> None:
+        _, out, _ = run_cli("profile", data_path("clean.csv"), "--top", "2", "--json")
+        city = json.loads(out)["column_profiles"][5]
+        self.assertEqual(len(city["top_values"]), 2)
+
+
