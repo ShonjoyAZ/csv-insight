@@ -167,3 +167,45 @@ class OptionTests(unittest.TestCase):
         self.assertEqual(len(city["top_values"]), 2)
 
 
+class FixtureCliTests(unittest.TestCase):
+    def test_ragged_fixture_reports_warnings(self) -> None:
+        code, out, _ = run_cli("profile", data_path("ragged.csv"))
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("header width", out)
+        self.assertIn("warnings", out)
+
+    def test_semicolon_fixture_detects_delimiter(self) -> None:
+        _, out, _ = run_cli("profile", data_path("semicolon.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["delimiter"], ";")
+        self.assertEqual(payload["delimiter_name"], "semicolon")
+
+    def test_quoted_newline_fixture(self) -> None:
+        code, out, _ = run_cli("profile", data_path("quoted_newlines.csv"), "--json")
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(json.loads(out)["rows"], 3)
+
+    def test_empty_file_is_a_valid_report(self) -> None:
+        code, out, _ = run_cli("profile", data_path("empty.csv"))
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("rows", out)
+        self.assertIn("no data rows", out)
+
+    def test_empty_file_json(self) -> None:
+        code, out, _ = run_cli("profile", data_path("empty.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual((code, payload["rows"], payload["columns"]), (EXIT_OK, 0, 0))
+
+    def test_bom_fixture(self) -> None:
+        _, out, _ = run_cli("columns", data_path("bom.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual(payload["columns"][0]["name"], "id")
+        self.assertEqual(payload["columns"][0]["type"], "integer")
+
+    def test_dates_fixture(self) -> None:
+        _, out, _ = run_cli("profile", data_path("dates.csv"), "--json")
+        payload = json.loads(out)
+        types = {column["name"]: column["type"] for column in payload["column_profiles"]}
+        self.assertEqual(types["date"], "date")
+
+
