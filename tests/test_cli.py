@@ -90,3 +90,29 @@ class MarkdownOutputTests(unittest.TestCase):
         self.assertIn("| Column | Type |", out)
 
 
+class ColumnSubcommandTests(unittest.TestCase):
+    def test_columns_table(self) -> None:
+        code, out, _ = run_cli("columns", data_path("mixed.csv"))
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("5 rows × 4 columns", out)
+        self.assertIn("boolean", out)
+
+    def test_columns_json(self) -> None:
+        code, out, _ = run_cli("columns", data_path("clean.csv"), "--json")
+        payload = json.loads(out)
+        self.assertEqual(code, EXIT_OK)
+        self.assertEqual(payload["rows"], 12)
+        self.assertEqual(payload["columns"][0]["name"], "id")
+        self.assertEqual(payload["columns"][0]["type"], "integer")
+
+    def test_columns_markdown(self) -> None:
+        code, out, _ = run_cli("columns", data_path("clean.csv"), "--markdown")
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("| Column | Type | Confidence |", out)
+
+    def test_columns_warns_on_stderr(self) -> None:
+        code, _, err = run_cli("columns", data_path("ragged.csv"))
+        self.assertEqual(code, EXIT_OK)
+        self.assertIn("header width", err)
+
+
