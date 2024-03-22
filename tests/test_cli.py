@@ -81,3 +81,12 @@ class JsonOutputTests(unittest.TestCase):
         self.assertIn("--no-correlation", out)
 
 
+class MarkdownOutputTests(unittest.TestCase):
+    def test_markdown_report(self) -> None:
+        code, out, _ = run_cli("profile", data_path("clean.csv"), "--markdown")
+        self.assertEqual(code, EXIT_OK)
+        self.assertTrue(out.startswith("# CSV profile: clean.csv"))
+        self.assertIn("## Columns", out)
+        self.assertIn("| Column | Type |", out)
+
+
