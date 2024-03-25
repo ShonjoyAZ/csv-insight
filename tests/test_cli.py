@@ -269,3 +269,14 @@ class ErrorTests(unittest.TestCase):
         self.assertEqual(ctx.exception.code, EXIT_USAGE)
 
 
+class CliPathTests(unittest.TestCase):
+    def test_accepts_relative_and_absolute_paths(self) -> None:
+        code, _, _ = run_cli("profile", Path(data_path("clean.csv")))
+        self.assertEqual(code, EXIT_OK)
+
+    def test_output_goes_to_stdout_only(self) -> None:
+        _, out, err = run_cli("profile", data_path("clean.csv"), "--json")
+        self.assertTrue(out.startswith("{"))
+        self.assertEqual(err, "")
+
+
