@@ -209,3 +209,63 @@ class FixtureCliTests(unittest.TestCase):
         self.assertEqual(types["date"], "date")
 
 
+class ErrorTests(unittest.TestCase):
+    def test_missing_file(self) -> None:
+        code, out, err = run_cli("profile", "/nonexistent/nope.csv")
+        self.assertEqual(code, EXIT_ERROR)
+        self.assertEqual(out, "")
+        self.assertIn("no such file", err)
+
+    def test_directory_instead_of_file(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _, err = run_cli("profile", tmp)
+            self.assertEqual(code, EXIT_ERROR)
+            self.assertIn("not a regular file", err)
+
+    def test_no_arguments_prints_help(self) -> None:
+        code, out, _ = run_cli()
+        self.assertEqual(code, EXIT_USAGE)
+        self.assertIn("usage: csv-insight", out)
+
+    def test_unknown_command(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit) as ctx:
+                main(["nonsense"])
+        self.assertEqual(ctx.exception.code, EXIT_USAGE)
+        self.assertIn("invalid choice", err.getvalue())
+
+    def test_version_flag(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["--version"])
+        self.assertEqual(ctx.exception.code, 0)
+        self.assertEqual(out.getvalue().strip(), "csv-insight 1.6.0")
+
+    def test_negative_max_rows_is_a_usage_error(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit) as ctx:
+                main(["profile", str(data_path("clean.csv")), "--max-rows", "-1"])
+        self.assertEqual(ctx.exception.code, EXIT_USAGE)
+        self.assertIn("must not be negative", err.getvalue())
+
+    def test_zero_sample_is_a_usage_error(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["profile", str(data_path("clean.csv")), "--sample", "0"])
+        self.assertEqual(ctx.exception.code, EXIT_USAGE)
+
+    def test_bad_delimiter_is_a_usage_error(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()) as err:
+            with self.assertRaises(SystemExit) as ctx:
+                main(["profile", str(data_path("clean.csv")), "--delimiter", ";;"])
+        self.assertEqual(ctx.exception.code, EXIT_USAGE)
+        self.assertIn("single character", err.getvalue())
+
+    def test_json_and_markdown_are_mutually_exclusive(self) -> None:
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["profile", str(data_path("clean.csv")), "--json", "--markdown"])
+        self.assertEqual(ctx.exception.code, EXIT_USAGE)
+
+
