@@ -78,3 +78,20 @@ def pearson(left: Sequence[float], right: Sequence[float]) -> float | None:
     return max(-1.0, min(1.0, r))
 
 
+def paired(values: Mapping[str, Sequence[float]], left: str, right: str) -> tuple[list[float], list[float]]:
+    """Pair two columns positionally, dropping positions missing on either side."""
+    left_values = values.get(left, [])
+    right_values = values.get(right, [])
+    width = min(len(left_values), len(right_values))
+    pairs_left: list[float] = []
+    pairs_right: list[float] = []
+    for index in range(width):
+        a = left_values[index]
+        b = right_values[index]
+        if a is None or b is None:  # type: ignore[comparison-overlap]
+            continue
+        pairs_left.append(float(a))
+        pairs_right.append(float(b))
+    return pairs_left, pairs_right
+
+
