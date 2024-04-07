@@ -48,3 +48,33 @@ class CorrelationTable:
         }
 
 
+def pearson(left: Sequence[float], right: Sequence[float]) -> float | None:
+    """Pearson r for two equal-length sequences, or ``None`` if undefined."""
+    if len(left) != len(right):
+        raise ValueError("sequences must have the same length")
+    count = len(left)
+    if count < MIN_PAIRS:
+        return None
+
+    mean_left = sum(left) / count
+    mean_right = sum(right) / count
+    covariance = 0.0
+    variance_left = 0.0
+    variance_right = 0.0
+    for a, b in zip(left, right):
+        da = a - mean_left
+        db = b - mean_right
+        covariance += da * db
+        variance_left += da * da
+        variance_right += db * db
+
+    if variance_left <= 1e-12 or variance_right <= 1e-12:
+        return None
+
+    denominator = math.sqrt(variance_left * variance_right)
+    if denominator == 0:  # pragma: no cover - guarded above
+        return None
+    r = covariance / denominator
+    return max(-1.0, min(1.0, r))
+
+
