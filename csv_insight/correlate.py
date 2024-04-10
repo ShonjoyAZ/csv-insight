@@ -95,3 +95,21 @@ def paired(values: Mapping[str, Sequence[float]], left: str, right: str) -> tupl
     return pairs_left, pairs_right
 
 
+def correlation_matrix(values: Mapping[str, Sequence[float]]) -> CorrelationTable:
+    """Build the full symmetric matrix over ``values``' column names."""
+    names = tuple(values)
+    matrix: list[list[float | None]] = []
+    for left in names:
+        row: list[float | None] = []
+        for right in names:
+            if left == right:
+                column = [v for v in values[left] if v is not None]
+                if len(column) >= MIN_PAIRS and max(column) > min(column):
+                    row.append(1.0)
+                else:
+                    row.append(None)
+                continue
+            left_values, right_values = paired(values, left, right)
+            row.append(pearson(left_values, right_values))
+        matrix.append(row)
+    return CorrelationTable(columns=names, values=tuple(tuple(row) for row in matrix))
