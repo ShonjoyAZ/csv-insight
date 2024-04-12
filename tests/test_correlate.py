@@ -47,3 +47,48 @@ class PairedTests(unittest.TestCase):
         self.assertEqual(paired({"a": [1, 2]}, "a", "zzz"), ([], []))
 
 
+class MatrixTests(unittest.TestCase):
+    def test_shape_and_diagonal(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3, 4], "b": [2, 4, 6, 8]})
+        self.assertEqual(table.columns, ("a", "b"))
+        self.assertEqual(len(table.values), 2)
+        self.assertAlmostEqual(table.get("a", "a"), 1.0)
+        self.assertAlmostEqual(table.get("b", "b"), 1.0)
+
+    def test_symmetry(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3, 4], "b": [1, 3, 2, 5]})
+        self.assertAlmostEqual(table.get("a", "b"), table.get("b", "a"))
+
+    def test_constant_column_diagonal_is_none(self) -> None:
+        table = correlation_matrix({"a": [5, 5, 5], "b": [1, 2, 3]})
+        self.assertIsNone(table.get("a", "a"))
+        self.assertIsNone(table.get("a", "b"))
+
+    def test_strong_pairs(self) -> None:
+        table = correlation_matrix(
+            {"a": [1, 2, 3, 4], "b": [2, 4, 6, 8], "c": [4, 3, 2, 1]}
+        )
+        pairs = table.strong_pairs(threshold=0.5)
+        self.assertEqual({(left, right) for left, right, _ in pairs}, {("a", "b"), ("a", "c"), ("b", "c")})
+
+    def test_strong_pairs_threshold_filters(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3, 4], "b": [1, 3, 2, 5]})
+        self.assertEqual(table.strong_pairs(threshold=0.99), ())
+
+    def test_to_dict_rounds(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3, 4], "b": [1, 3, 2, 5]})
+        payload = table.to_dict()
+        self.assertEqual(payload["columns"], ["a", "b"])
+        self.assertAlmostEqual(payload["matrix"][0][1], 0.831522, places=6)
+
+    def test_three_columns_with_nulls(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3, 4], "b": [2, None, 6, 8], "c": [1, 1, 2, 2]})
+        self.assertEqual(len(table.columns), 3)
+        self.assertIsNotNone(table.get("a", "b"))
+
+    def test_table_is_hashable(self) -> None:
+        table = correlation_matrix({"a": [1, 2, 3], "b": [3, 2, 1]})
+        self.assertIsInstance(table, CorrelationTable)
+        hash(table)
+
+
