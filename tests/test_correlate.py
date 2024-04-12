@@ -34,3 +34,16 @@ class PearsonTests(unittest.TestCase):
         self.assertLessEqual(abs(value), 1.0)
 
 
+class PairedTests(unittest.TestCase):
+    def test_uses_shared_prefix(self) -> None:
+        left, right = paired({"a": [1, 2, 3, 4], "b": [4, 3]}, "a", "b")
+        self.assertEqual((left, right), ([1.0, 2.0], [4.0, 3.0]))
+
+    def test_drops_positions_with_none(self) -> None:
+        left, right = paired({"a": [1, None, 3], "b": [2, 5, 6]}, "a", "b")
+        self.assertEqual((left, right), ([1.0, 3.0], [2.0, 6.0]))
+
+    def test_missing_column_is_empty(self) -> None:
+        self.assertEqual(paired({"a": [1, 2]}, "a", "zzz"), ([], []))
+
+
