@@ -92,3 +92,5 @@ class MatrixTests(unittest.TestCase):
         hash(table)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
