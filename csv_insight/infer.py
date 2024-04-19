@@ -1,0 +1,50 @@
+"""Column type inference.
+
+A value is tested against five types, from tightest to loosest: ``boolean``,
+``integer``, ``float``, ``date`` and ``string``. Detection is incremental
+(:class:`TypeDetector`), so a column can be typed while the file streams past.
+
+Roughly:
+
+* ``boolean`` — ``true/false``, ``yes/no``, ``y/n``, ``t/f`` (any case); ``0``
+  and ``1`` are deliberately *not* booleans, they are integers.
+* ``integer`` — optional sign followed by digits.
+* ``float`` — anything :func:`float` accepts, as long as it is finite; a
+  column that also contains integers is promoted from ``integer`` to ``float``.
+* ``date`` — ISO-8601 dates and datetimes, plus a few common unambiguous
+  layouts (``2026/01/31``, ``31 Jan 2026``, ``Jan 31, 2026``).
+* ``string`` — everything else.
+
+Empty and whitespace-only cells count as nulls and never decide a type.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+
+DEFAULT_SAMPLE = 500
+
+_INTEGER_RE = re.compile(r"^[+-]?\d+$")
+_TRUE_VALUES = frozenset({"true", "yes", "y", "t"})
+_FALSE_VALUES = frozenset({"false", "no", "n", "f"})
+_BOOLEANS = _TRUE_VALUES | _FALSE_VALUES
+
+DATE_FORMATS = (
+    "%Y-%m-%d",
+    "%Y/%m/%d",
+    "%Y-%m-%dT%H:%M:%S",
+    "%Y-%m-%d %H:%M:%S",
+    "%Y-%m-%dT%H:%M:%S%z",
+    "%Y-%m-%d %H:%M:%S%z",
+    "%d %b %Y",
+    "%d %B %Y",
+    "%b %d, %Y",
+    "%B %d, %Y",
+)
+
+
