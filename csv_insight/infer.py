@@ -48,3 +48,21 @@ DATE_FORMATS = (
 )
 
 
+class ColumnType(str, Enum):
+    """The types ``csv-insight`` can infer."""
+
+    BOOLEAN = "boolean"
+    INTEGER = "integer"
+    FLOAT = "float"
+    DATE = "date"
+    STRING = "string"
+
+    @property
+    def is_numeric(self) -> bool:
+        """True for ``integer`` and ``float``."""
+        return self in {ColumnType.INTEGER, ColumnType.FLOAT}
+
+
+TYPE_ORDER = (ColumnType.BOOLEAN, ColumnType.INTEGER, ColumnType.FLOAT, ColumnType.DATE, ColumnType.STRING)
+
+
