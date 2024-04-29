@@ -81,3 +81,8 @@ class TypeGuess:
         return self.checked == 0
 
 
+def is_null(value: str | None) -> bool:
+    """True for ``None``, empty and whitespace-only cells."""
+    return value is None or not value.strip()
+
+
