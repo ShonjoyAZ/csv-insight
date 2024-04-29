@@ -66,3 +66,18 @@ class ColumnType(str, Enum):
 TYPE_ORDER = (ColumnType.BOOLEAN, ColumnType.INTEGER, ColumnType.FLOAT, ColumnType.DATE, ColumnType.STRING)
 
 
+@dataclass(frozen=True, slots=True)
+class TypeGuess:
+    """The inferred type of a column plus how much of the data supports it."""
+
+    type: ColumnType
+    confidence: float
+    matched: int
+    checked: int
+    sampled: bool = False
+
+    @property
+    def null_only(self) -> bool:
+        return self.checked == 0
+
+
