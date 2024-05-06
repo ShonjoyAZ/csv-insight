@@ -86,3 +86,13 @@ def is_null(value: str | None) -> bool:
     return value is None or not value.strip()
 
 
+def parse_boolean(value: str) -> bool | None:
+    """Parse a textual boolean, or return ``None`` when it is not one."""
+    text = value.strip().lower()
+    if text in _TRUE_VALUES:
+        return True
+    if text in _FALSE_VALUES:
+        return False
+    return None
+
+
