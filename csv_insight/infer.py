@@ -96,3 +96,14 @@ def parse_boolean(value: str) -> bool | None:
     return None
 
 
+def parse_integer(value: str) -> int | None:
+    """Parse an integer cell, or return ``None``."""
+    text = value.strip()
+    if not _INTEGER_RE.match(text):
+        return None
+    try:
+        return int(text)
+    except ValueError:  # pragma: no cover - guards against absurd digit counts
+        return None
+
+
