@@ -119,3 +119,16 @@ def parse_float(value: str) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def parse_date(value: str) -> datetime | None:
+    """Parse a date/datetime cell using the supported layouts."""
+    text = value.strip()
+    if not text:
+        return None
+    for pattern in DATE_FORMATS:
+        try:
+            return datetime.strptime(text, pattern)
+        except ValueError:
+            continue
+    return None
+
+
