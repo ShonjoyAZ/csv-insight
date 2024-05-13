@@ -132,3 +132,16 @@ def parse_date(value: str) -> datetime | None:
     return None
 
 
+def matches(value: str, column_type: ColumnType) -> bool:
+    """True when ``value`` parses as ``column_type``."""
+    if column_type is ColumnType.BOOLEAN:
+        return parse_boolean(value) is not None
+    if column_type is ColumnType.INTEGER:
+        return parse_integer(value) is not None
+    if column_type is ColumnType.FLOAT:
+        return parse_float(value) is not None
+    if column_type is ColumnType.DATE:
+        return parse_date(value) is not None
+    return True
+
+
