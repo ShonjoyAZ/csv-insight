@@ -107,3 +107,15 @@ def parse_integer(value: str) -> int | None:
         return None
 
 
+def parse_float(value: str) -> float | None:
+    """Parse a finite float cell, or return ``None``."""
+    text = value.strip()
+    if not text:
+        return None
+    try:
+        number = float(text.replace("_", ""))
+    except ValueError:
+        return None
+    return number if math.isfinite(number) else None
+
+
