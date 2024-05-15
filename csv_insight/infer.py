@@ -145,3 +145,65 @@ def matches(value: str, column_type: ColumnType) -> bool:
     return True
 
 
+class TypeDetector:
+    """Incrementally type a column as values stream in.
+
+    ``sample_size`` limits how many non-null values *decide* the type; every
+    value is still checked against the decided type, so the confidence score
+    always reflects the whole column.
+    """
+
+    def __init__(self, sample_size: int | None = None) -> None:
+        if sample_size is not None and sample_size <= 0:
+            raise ValueError("sample_size must be positive")
+        self.sample_size = sample_size
+        self._alive: dict[ColumnType, bool] = {kind: True for kind in TYPE_ORDER}
+        self._matched: dict[ColumnType, int] = {kind: 0 for kind in TYPE_ORDER}
+        self._checked = 0
+        self._decided = 0
+
+    def feed(self, value: str | None) -> None:
+        """Account for one cell."""
+        if is_null(value):
+            return
+        assert value is not None
+        self._checked += 1
+        deciding = self.sample_size is None or self._decided < self.sample_size
+        for kind in TYPE_ORDER:
+            if matches(value, kind):
+                self._matched[kind] += 1
+            elif deciding:
+                self._alive[kind] = False
+        if deciding:
+            self._decided += 1
+
+    def feed_all(self, values: Iterable[str | None]) -> "TypeDetector":
+        for value in values:
+            self.feed(value)
+        return self
+
+    def result(self) -> TypeGuess:
+        """The inferred type, its confidence, and the counters behind it."""
+        if self._checked == 0:
+            return TypeGuess(ColumnType.STRING, 0.0, 0, 0, sampled=False)
+
+        chosen = next((kind for kind in TYPE_ORDER if self._alive[kind]), ColumnType.STRING)
+        sampled = self.sample_size is not None and self._decided < self._checked
+        if chosen is ColumnType.STRING:
+            # Confidence for text is "how much of the column is *not* something
+            # more specific" — a half-numeric column is only half understood.
+            typed = max(self._matched[kind] for kind in TYPE_ORDER if kind is not ColumnType.STRING)
+            confidence = 1.0 - (typed / self._checked)
+        else:
+            confidence = self._matched[chosen] / self._checked
+        return TypeGuess(
+            type=chosen,
+            confidence=round(confidence, 4),
+            matched=self._matched[chosen] if chosen is not ColumnType.STRING else self._checked - max(
+                self._matched[kind] for kind in TYPE_ORDER if kind is not ColumnType.STRING
+            ),
+            checked=self._checked,
+            sampled=sampled,
+        )
+
+
