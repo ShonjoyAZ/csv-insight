@@ -207,3 +207,8 @@ class TypeDetector:
         )
 
 
+def infer_column(values: Sequence[str | None], *, sample_size: int | None = None) -> TypeGuess:
+    """Infer the type of a whole column from its values."""
+    return TypeDetector(sample_size=sample_size).feed_all(values).result()
+
+
