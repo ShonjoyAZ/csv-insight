@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.4.0] - 2024-05-18
+
+- feat(infer): add parse_integer
+- feat(infer): add parse_float
+- feat(infer): add parse_date
+- feat(infer): add matches
+- feat(infer): add TypeDetector
+- feat(infer): add infer_column
+- feat(infer): add coerce
+- test: extend infer suite
+
 ## [1.3.0] - 2024-04-05
 
 - test: cover MarkdownOutputTests
