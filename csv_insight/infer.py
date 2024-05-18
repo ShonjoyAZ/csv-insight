@@ -212,3 +212,13 @@ def infer_column(values: Sequence[str | None], *, sample_size: int | None = None
     return TypeDetector(sample_size=sample_size).feed_all(values).result()
 
 
+def coerce(value: str, column_type: ColumnType) -> float | bool | str | None:
+    """Convert a cell to a Python value for the given type."""
+    if column_type.is_numeric:
+        return parse_float(value)
+    if column_type is ColumnType.BOOLEAN:
+        return parse_boolean(value)
+    if column_type is ColumnType.DATE:
+        parsed = parse_date(value)
+        return parsed.isoformat() if parsed else None
+    return value
