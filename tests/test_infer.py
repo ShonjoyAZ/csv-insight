@@ -87,3 +87,15 @@ class ScalarParserTests(unittest.TestCase):
         self.assertIsNone(coerce("n/a", ColumnType.INTEGER))
 
 
+class ColumnTypeTests(unittest.TestCase):
+    def test_numeric_membership(self) -> None:
+        self.assertTrue(ColumnType.INTEGER.is_numeric)
+        self.assertTrue(ColumnType.FLOAT.is_numeric)
+        self.assertFalse(ColumnType.DATE.is_numeric)
+        self.assertFalse(ColumnType.STRING.is_numeric)
+
+    def test_values_are_lowercase_names(self) -> None:
+        self.assertEqual(ColumnType.BOOLEAN.value, "boolean")
+        self.assertEqual(ColumnType.DATE.value, "date")
+
+
