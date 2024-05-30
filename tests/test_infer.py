@@ -99,3 +99,81 @@ class ColumnTypeTests(unittest.TestCase):
         self.assertEqual(ColumnType.DATE.value, "date")
 
 
+class DetectorTests(unittest.TestCase):
+    def test_integers(self) -> None:
+        guess = TypeDetector().feed_all(["1", "2", "-3"]).result()
+        self.assertIs(guess.type, ColumnType.INTEGER)
+        self.assertEqual(guess.confidence, 1.0)
+        self.assertEqual((guess.matched, guess.checked), (3, 3))
+        self.assertFalse(guess.sampled)
+
+    def test_mixed_int_and_float_promotes_to_float(self) -> None:
+        self.assertIs(infer_column(["1", "2.5", "3"]).type, ColumnType.FLOAT)
+
+    def test_floats(self) -> None:
+        self.assertIs(infer_column(["1.5", "2.25", "1e3"]).type, ColumnType.FLOAT)
+
+    def test_booleans(self) -> None:
+        self.assertIs(infer_column(["true", "no", "YES"]).type, ColumnType.BOOLEAN)
+
+    def test_zero_and_one_are_integers_not_booleans(self) -> None:
+        self.assertIs(infer_column(["0", "1", "0"]).type, ColumnType.INTEGER)
+
+    def test_dates(self) -> None:
+        self.assertIs(infer_column(["2026-01-05", "2026-02-11"]).type, ColumnType.DATE)
+
+    def test_strings(self) -> None:
+        guess = infer_column(["alpha", "beta", "gamma"])
+        self.assertIs(guess.type, ColumnType.STRING)
+        self.assertEqual(guess.confidence, 1.0)
+
+    def test_nulls_are_ignored(self) -> None:
+        guess = infer_column(["1", "", "  ", "2"])
+        self.assertIs(guess.type, ColumnType.INTEGER)
+        self.assertEqual(guess.checked, 2)
+
+    def test_all_null_column(self) -> None:
+        guess = infer_column(["", "", ""])
+        self.assertIs(guess.type, ColumnType.STRING)
+        self.assertEqual(guess.confidence, 0.0)
+        self.assertTrue(guess.null_only)
+
+    def test_mixed_column_degrades_to_string_with_low_confidence(self) -> None:
+        guess = infer_column(["10", "20", "30", "n/a", "unknown", "40"])
+        self.assertIs(guess.type, ColumnType.STRING)
+        self.assertAlmostEqual(guess.confidence, 1 - 4 / 6, places=4)
+        self.assertEqual(guess.matched, 2)
+        self.assertEqual(guess.checked, 6)
+
+    def test_sample_decides_but_every_value_is_verified(self) -> None:
+        values = ["1", "2", "3"] + ["x"] * 3
+        guess = infer_column(values, sample_size=3)
+        self.assertIs(guess.type, ColumnType.INTEGER)
+        self.assertTrue(guess.sampled)
+        self.assertAlmostEqual(guess.confidence, 0.5, places=4)
+
+    def test_full_scan_of_same_data_degrades_to_string(self) -> None:
+        values = ["1", "2", "3"] + ["x"] * 3
+        guess = infer_column(values, sample_size=None)
+        self.assertIs(guess.type, ColumnType.STRING)
+        self.assertFalse(guess.sampled)
+
+    def test_sample_larger_than_data_is_not_sampled(self) -> None:
+        self.assertFalse(infer_column(["1", "2"], sample_size=100).sampled)
+
+    def test_invalid_sample_size(self) -> None:
+        with self.assertRaises(ValueError):
+            TypeDetector(sample_size=0)
+
+    def test_feed_can_be_incremental(self) -> None:
+        detector = TypeDetector()
+        for value in ["1", "2", "3"]:
+            detector.feed(value)
+        self.assertIs(detector.result().type, ColumnType.INTEGER)
+
+    def test_guess_is_hashable_and_typed(self) -> None:
+        guess = infer_column(["1"])
+        self.assertIsInstance(guess, TypeGuess)
+        hash(guess)
+
+
