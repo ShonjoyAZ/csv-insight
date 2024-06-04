@@ -31,3 +31,73 @@ MAX_TRACKED_DISTINCT = 100_000
 IQR_FACTOR = 1.5
 
 
+@dataclass(frozen=True, slots=True)
+class ColumnProfile:
+    """Everything measured for one column."""
+
+    name: str
+    position: int
+    type: ColumnType
+    confidence: float
+    sampled: bool
+    non_null: int
+    null_count: int
+    null_pct: float
+    distinct: int
+    distinct_pct: float
+    distinct_truncated: bool
+    min_value: float | str | None
+    max_value: float | str | None
+    mean: float | None
+    median: float | None
+    stdev: float | None
+    outlier_count: int
+    outlier_pct: float
+    min_length: int | None
+    max_length: int | None
+    mean_length: float | None
+    top_values: tuple[tuple[str, int], ...]
+    histogram: tuple[tuple[str, int], ...]
+    quality_score: float
+
+    @property
+    def is_numeric(self) -> bool:
+        return self.type.is_numeric
+
+    @property
+    def dominant_share(self) -> float:
+        """Share of non-null rows taken by the most frequent value."""
+        if not self.top_values or not self.non_null:
+            return 0.0
+        return round(self.top_values[0][1] / self.non_null, 4)
+
+    def to_dict(self) -> dict[str, object]:
+        """JSON-friendly representation."""
+        return {
+            "name": self.name,
+            "position": self.position,
+            "type": self.type.value,
+            "confidence": self.confidence,
+            "sampled": self.sampled,
+            "non_null": self.non_null,
+            "null_count": self.null_count,
+            "null_pct": self.null_pct,
+            "distinct": self.distinct,
+            "distinct_pct": self.distinct_pct,
+            "distinct_truncated": self.distinct_truncated,
+            "min": self.min_value,
+            "max": self.max_value,
+            "mean": self.mean,
+            "median": self.median,
+            "stdev": self.stdev,
+            "outliers": self.outlier_count,
+            "outlier_pct": self.outlier_pct,
+            "min_length": self.min_length,
+            "max_length": self.max_length,
+            "mean_length": self.mean_length,
+            "top_values": [{"value": value, "count": count} for value, count in self.top_values],
+            "histogram": [{"bucket": bucket, "count": count} for bucket, count in self.histogram],
+            "quality_score": self.quality_score,
+        }
+
+
