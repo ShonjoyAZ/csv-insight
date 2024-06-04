@@ -177,3 +177,5 @@ class DetectorTests(unittest.TestCase):
         hash(guess)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
