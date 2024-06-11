@@ -101,3 +101,63 @@ class ColumnProfile:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class DatasetProfile:
+    """A whole-file profile."""
+
+    path: Path
+    encoding: str
+    delimiter: str
+    delimiter_name: str
+    has_header: bool
+    row_count: int
+    column_count: int
+    ragged_rows: int
+    truncated: bool
+    duplicate_rows: int
+    columns: tuple[ColumnProfile, ...]
+    correlation: CorrelationTable | None
+    quality_score: float
+    warnings: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def grade(self) -> str:
+        """Letter grade for the overall quality score."""
+        if self.quality_score >= 90:
+            return "A"
+        if self.quality_score >= 80:
+            return "B"
+        if self.quality_score >= 70:
+            return "C"
+        if self.quality_score >= 60:
+            return "D"
+        return "F"
+
+    def column(self, name: str) -> ColumnProfile:
+        """Look up one column profile by name."""
+        for column in self.columns:
+            if column.name == name:
+                return column
+        raise KeyError(name)
+
+    def to_dict(self) -> dict[str, object]:
+        """JSON-friendly representation of the entire report."""
+        return {
+            "file": str(self.path),
+            "encoding": self.encoding,
+            "delimiter": self.delimiter,
+            "delimiter_name": self.delimiter_name,
+            "has_header": self.has_header,
+            "rows": self.row_count,
+            "columns": self.column_count,
+            "ragged_rows": self.ragged_rows,
+            "truncated": self.truncated,
+            "duplicate_rows": self.duplicate_rows,
+            "quality_score": self.quality_score,
+            "grade": self.grade,
+            "column_profiles": [column.to_dict() for column in self.columns],
+            "correlation": None if self.correlation is None else self.correlation.to_dict(),
+            "warnings": list(self.warnings),
+        }
+
+
