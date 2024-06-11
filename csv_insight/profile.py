@@ -161,3 +161,54 @@ class DatasetProfile:
         }
 
 
+class _Accumulator:
+    """Streaming state for one column."""
+
+    __slots__ = (
+        "name",
+        "position",
+        "detector",
+        "null_count",
+        "non_null",
+        "counts",
+        "numeric",
+        "lengths",
+        "distinct_truncated",
+    )
+
+    def __init__(self, name: str, position: int, sample_size: int | None) -> None:
+        self.name = name
+        self.position = position
+        self.detector = TypeDetector(sample_size=sample_size)
+        self.null_count = 0
+        self.non_null = 0
+        self.counts: Counter[str] = Counter()
+        self.numeric: list[float] = []
+        self.lengths: list[int] = []
+        self.distinct_truncated = False
+
+    def feed(self, raw: str) -> None:
+        self.detector.feed(raw)
+        if is_null(raw):
+            self.null_count += 1
+            return
+        self.non_null += 1
+        self.lengths.append(len(raw))
+        if raw in self.counts:
+            self.counts[raw] += 1
+        elif len(self.counts) < MAX_TRACKED_DISTINCT:
+            self.counts[raw] = 1
+        else:
+            self.distinct_truncated = True
+
+    def numeric_values(self) -> list[float]:
+        if self.numeric:
+            return self.numeric
+        self.numeric = [
+            number
+            for number in (parse_float(value) for value in self.counts.elements())
+            if number is not None
+        ]
+        return self.numeric
+
+
