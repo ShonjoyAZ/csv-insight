@@ -212,3 +212,21 @@ class _Accumulator:
         return self.numeric
 
 
+def quartiles(sorted_values: Sequence[float]) -> tuple[float, float, float] | None:
+    """Return ``(q1, q2, q3)`` using linear interpolation between ranks."""
+    count = len(sorted_values)
+    if count == 0:
+        return None
+
+    def at(fraction: float) -> float:
+        if count == 1:
+            return float(sorted_values[0])
+        position = fraction * (count - 1)
+        low = int(position)
+        high = min(low + 1, count - 1)
+        weight = position - low
+        return float(sorted_values[low] * (1 - weight) + sorted_values[high] * weight)
+
+    return at(0.25), at(0.5), at(0.75)
+
+
