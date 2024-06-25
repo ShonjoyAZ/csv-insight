@@ -230,3 +230,18 @@ def quartiles(sorted_values: Sequence[float]) -> tuple[float, float, float] | No
     return at(0.25), at(0.5), at(0.75)
 
 
+def count_outliers(values: Sequence[float]) -> int:
+    """Count values outside the Tukey fences (1.5 × IQR from the quartiles)."""
+    if len(values) < 4:
+        return 0
+    ordered = sorted(values)
+    bounds = quartiles(ordered)
+    if bounds is None:  # pragma: no cover - guarded by the length check
+        return 0
+    q1, _, q3 = bounds
+    spread = q3 - q1
+    low = q1 - IQR_FACTOR * spread
+    high = q3 + IQR_FACTOR * spread
+    return sum(1 for value in ordered if value < low or value > high)
+
+
