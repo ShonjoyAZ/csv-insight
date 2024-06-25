@@ -268,3 +268,14 @@ def numeric_histogram(
     )
 
 
+def format_number(value: float, *, digits: int = 2) -> str:
+    """Render a number compactly: integers without decimals, floats rounded."""
+    if value != value or value in {float("inf"), float("-inf")}:  # pragma: no cover - defensive
+        return str(value)
+    if abs(value) >= 1e6:
+        return f"{value:.{digits}e}"
+    if float(value).is_integer():
+        return str(int(value))
+    return f"{value:.{digits}f}".rstrip("0").rstrip(".")
+
+
