@@ -245,3 +245,26 @@ def count_outliers(values: Sequence[float]) -> int:
     return sum(1 for value in ordered if value < low or value > high)
 
 
+def numeric_histogram(
+    values: Sequence[float], buckets: int = DEFAULT_HISTOGRAM_BUCKETS
+) -> tuple[tuple[str, int], ...]:
+    """Bucket numeric values into evenly spaced ranges."""
+    if not values or buckets <= 0:
+        return ()
+    # More buckets than distinct values would only produce empty rows.
+    buckets = max(1, min(buckets, len(set(values))))
+    low, high = min(values), max(values)
+    if low == high:
+        return ((format_number(low), len(values)),)
+
+    width = (high - low) / buckets
+    counts = [0] * buckets
+    for value in values:
+        index = int((value - low) / width) if width else 0
+        counts[min(max(index, 0), buckets - 1)] += 1
+    return tuple(
+        (f"{format_number(low + width * index)} – {format_number(low + width * (index + 1))}", count)
+        for index, count in enumerate(counts)
+    )
+
+
