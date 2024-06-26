@@ -301,3 +301,10 @@ def score_quality(
     return round(min(100.0, max(0.0, score)), 1)
 
 
+def _tidy_number(value: float, column_type: ColumnType) -> float | int:
+    """Render whole numbers as ints for integer columns."""
+    if column_type is ColumnType.INTEGER and float(value).is_integer():
+        return int(value)
+    return value
+
+
