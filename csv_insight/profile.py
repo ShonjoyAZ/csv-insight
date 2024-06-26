@@ -308,3 +308,90 @@ def _tidy_number(value: float, column_type: ColumnType) -> float | int:
     return value
 
 
+def _build_column(
+    accumulator: _Accumulator,
+    total_rows: int,
+    *,
+    sample_size: int | None,
+    histogram_buckets: int,
+    top_values: int,
+) -> ColumnProfile:
+    guess: TypeGuess = accumulator.detector.result()
+    non_null = accumulator.non_null
+    widths = accumulator.lengths
+
+    distinct_truncated = accumulator.distinct_truncated
+    distinct = len(accumulator.counts)
+    distinct_pct = round(100.0 * distinct / non_null, 2) if non_null else 0.0
+
+    min_value: float | str | None = None
+    max_value: float | str | None = None
+    mean = median = stdev = None
+    outliers = 0
+    histogram: tuple[tuple[str, int], ...] = ()
+
+    if guess.type.is_numeric:
+        numbers = accumulator.numeric_values()
+        if numbers:
+            numbers_sorted = sorted(numbers)
+            min_value = _tidy_number(numbers_sorted[0], guess.type)
+            max_value = _tidy_number(numbers_sorted[-1], guess.type)
+            mean = round(statistics.fmean(numbers), 4)
+            median = round(statistics.median(numbers), 4)
+            if len(numbers) > 1:
+                stdev = round(statistics.stdev(numbers), 4)
+            outliers = count_outliers(numbers)
+            histogram = numeric_histogram(numbers, histogram_buckets)
+    else:
+        if accumulator.counts:
+            ordered = sorted(accumulator.counts)
+            min_value = ordered[0]
+            max_value = ordered[-1]
+            histogram = tuple(accumulator.counts.most_common(histogram_buckets))
+        if guess.type is ColumnType.BOOLEAN:
+            trueish = sum(
+                count
+                for value, count in accumulator.counts.items()
+                if value.strip().lower() in {"true", "yes", "y", "t"}
+            )
+            if non_null:
+                mean = round(trueish / non_null, 4)
+
+    null_pct = round(100.0 * accumulator.null_count / total_rows, 2) if total_rows else 0.0
+    outlier_pct = round(100.0 * outliers / non_null, 2) if non_null else 0.0
+    quality = score_quality(
+        null_pct=null_pct,
+        confidence=guess.confidence,
+        outlier_pct=outlier_pct,
+        distinct=distinct,
+        is_numeric=guess.type.is_numeric,
+    )
+
+    return ColumnProfile(
+        name=accumulator.name,
+        position=accumulator.position,
+        type=guess.type,
+        confidence=guess.confidence,
+        sampled=guess.sampled,
+        non_null=non_null,
+        null_count=accumulator.null_count,
+        null_pct=null_pct,
+        distinct=distinct,
+        distinct_pct=distinct_pct,
+        distinct_truncated=distinct_truncated,
+        min_value=min_value,
+        max_value=max_value,
+        mean=mean,
+        median=median,
+        stdev=stdev,
+        outlier_count=outliers,
+        outlier_pct=outlier_pct,
+        min_length=min(widths) if widths else None,
+        max_length=max(widths) if widths else None,
+        mean_length=round(statistics.fmean(widths), 2) if widths else None,
+        top_values=tuple(accumulator.counts.most_common(top_values)),
+        histogram=histogram,
+        quality_score=quality,
+    )
+
+
