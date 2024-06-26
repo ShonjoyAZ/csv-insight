@@ -279,3 +279,25 @@ def format_number(value: float, *, digits: int = 2) -> str:
     return f"{value:.{digits}f}".rstrip("0").rstrip(".")
 
 
+def score_quality(
+    *,
+    null_pct: float,
+    confidence: float,
+    outlier_pct: float,
+    distinct: int,
+    is_numeric: bool,
+) -> float:
+    """Blend four signals into a 0-100 score.
+
+    ``completeness`` (40) counts non-null cells, ``certainty`` (25) is the type
+    confidence, ``stability`` (20) is the share of values that are not IQR
+    outliers (always 1 for text) and ``informativeness`` (15) is zero for a
+    constant column and one otherwise.
+    """
+    completeness = max(0.0, 1.0 - null_pct / 100.0)
+    stability = max(0.0, 1.0 - (outlier_pct / 100.0 if is_numeric else 0.0))
+    informativeness = 0.0 if distinct <= 1 else 1.0
+    score = 40 * completeness + 25 * confidence + 20 * stability + 15 * informativeness
+    return round(min(100.0, max(0.0, score)), 1)
+
+
