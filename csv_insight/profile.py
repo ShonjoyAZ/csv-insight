@@ -395,3 +395,38 @@ def _build_column(
     )
 
 
+def _warnings(
+    *,
+    row_count: int,
+    ragged_rows: int,
+    widest_row: int,
+    column_count: int,
+    truncated: bool,
+    columns: Sequence[ColumnProfile],
+) -> tuple[str, ...]:
+    messages: list[str] = []
+    if row_count == 0:
+        messages.append("file contains no data rows")
+    if ragged_rows:
+        messages.append(
+            f"{ragged_rows} row(s) did not match the header width "
+            f"({column_count} columns, widest row {widest_row})"
+        )
+    if truncated:
+        messages.append("row limit reached; the profile covers a prefix of the file")
+    for column in columns:
+        if column.null_pct == 100.0:
+            messages.append(f"column {column.name!r} is entirely empty")
+        elif column.type is ColumnType.STRING and column.confidence < 0.5:
+            messages.append(
+                f"column {column.name!r} mixes values of several types "
+                f"(type confidence {column.confidence:.2f})"
+            )
+        if column.distinct_truncated:
+            messages.append(
+                f"column {column.name!r} exceeded {MAX_TRACKED_DISTINCT} distinct values; "
+                "counts are a lower bound"
+            )
+    return tuple(messages)
+
+
