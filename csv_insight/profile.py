@@ -430,3 +430,87 @@ def _warnings(
     return tuple(messages)
 
 
+def profile_rows(
+    headers: Sequence[str],
+    rows: Iterable[Sequence[str]],
+    *,
+    path: str | Path = "<memory>",
+    encoding: str = "utf-8",
+    delimiter: str = ",",
+    delimiter_name: str = "comma",
+    has_header: bool = True,
+    ragged_rows: int = 0,
+    widest_row: int = 0,
+    truncated: bool = False,
+    sample_size: int | None = DEFAULT_SAMPLE,
+    histogram_buckets: int = DEFAULT_HISTOGRAM_BUCKETS,
+    top_values: int = DEFAULT_TOP_VALUES,
+    correlation: bool = True,
+) -> DatasetProfile:
+    """Profile already-parsed rows."""
+    accumulators = [
+        _Accumulator(name, position, sample_size) for position, name in enumerate(headers)
+    ]
+    seen_rows: set[tuple[str, ...]] = set()
+    duplicates = 0
+    total = 0
+
+    for row in rows:
+        total += 1
+        padded = list(row) + [""] * max(0, len(accumulators) - len(row))
+        key = tuple(padded[: len(accumulators)])
+        if key in seen_rows:
+            duplicates += 1
+        else:
+            seen_rows.add(key)
+        for accumulator, value in zip(accumulators, padded):
+            accumulator.feed(value)
+
+    columns = tuple(
+        _build_column(
+            accumulator,
+            total,
+            sample_size=sample_size,
+            histogram_buckets=histogram_buckets,
+            top_values=top_values,
+        )
+        for accumulator in accumulators
+    )
+
+    table: CorrelationTable | None = None
+    if correlation:
+        numeric = {
+            column.name: accumulators[column.position].numeric_values()
+            for column in columns
+            if column.is_numeric
+        }
+        if len(numeric) >= 2:
+            table = correlation_matrix(numeric)
+
+    quality = round(statistics.fmean([c.quality_score for c in columns]), 1) if columns else 0.0
+
+    return DatasetProfile(
+        path=Path(path),
+        encoding=encoding,
+        delimiter=delimiter,
+        delimiter_name=delimiter_name,
+        has_header=has_header,
+        row_count=total,
+        column_count=len(columns),
+        ragged_rows=ragged_rows,
+        truncated=truncated,
+        duplicate_rows=duplicates,
+        columns=columns,
+        correlation=table,
+        quality_score=quality,
+        warnings=_warnings(
+            row_count=total,
+            ragged_rows=ragged_rows,
+            widest_row=widest_row or len(headers),
+            column_count=len(headers),
+            truncated=truncated,
+            columns=columns,
+        ),
+    )
+
+
