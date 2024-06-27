@@ -514,3 +514,28 @@ def profile_rows(
     )
 
 
+def profile_document(
+    document: CsvDocument,
+    *,
+    sample_size: int | None = DEFAULT_SAMPLE,
+    histogram_buckets: int = DEFAULT_HISTOGRAM_BUCKETS,
+    top_values: int = DEFAULT_TOP_VALUES,
+    correlation: bool = True,
+) -> DatasetProfile:
+    """Profile a parsed :class:`CsvDocument`."""
+    return profile_rows(
+        document.headers,
+        document.rows,
+        path=document.path,
+        encoding=document.encoding,
+        delimiter=document.dialect.delimiter,
+        delimiter_name=document.dialect.delimiter_name,
+        has_header=document.dialect.has_header,
+        ragged_rows=document.ragged_rows,
+        widest_row=document.widest_row,
+        truncated=document.truncated,
+        sample_size=sample_size,
+        histogram_buckets=histogram_buckets,
+        top_values=top_values,
+        correlation=correlation,
+    )
