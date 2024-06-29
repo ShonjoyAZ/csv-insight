@@ -49,3 +49,25 @@ class OutlierTests(unittest.TestCase):
         self.assertEqual(count_outliers([1, 100]), 0)
 
 
+class HistogramTests(unittest.TestCase):
+    def test_buckets_span_the_range(self) -> None:
+        buckets = numeric_histogram([0, 1, 2, 3], buckets=4)
+        self.assertEqual(len(buckets), 4)
+        self.assertEqual(sum(count for _, count in buckets), 4)
+        self.assertEqual(buckets[0][0], "0 – 0.75")
+
+    def test_constant_column_gets_one_bucket(self) -> None:
+        self.assertEqual(numeric_histogram([5, 5, 5]), (("5", 3),))
+
+    def test_bucket_count_capped_by_distinct_values(self) -> None:
+        self.assertEqual(len(numeric_histogram([1, 2, 3], buckets=10)), 3)
+
+    def test_empty_and_zero_buckets(self) -> None:
+        self.assertEqual(numeric_histogram([]), ())
+        self.assertEqual(numeric_histogram([1, 2], buckets=0), ())
+
+    def test_all_values_are_counted(self) -> None:
+        values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        self.assertEqual(sum(count for _, count in numeric_histogram(values, 5)), len(values))
+
+
