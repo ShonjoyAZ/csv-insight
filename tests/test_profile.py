@@ -71,3 +71,15 @@ class HistogramTests(unittest.TestCase):
         self.assertEqual(sum(count for _, count in numeric_histogram(values, 5)), len(values))
 
 
+class NumberFormatTests(unittest.TestCase):
+    def test_integers_have_no_decimals(self) -> None:
+        self.assertEqual(format_number(12.0), "12")
+
+    def test_floats_are_trimmed(self) -> None:
+        self.assertEqual(format_number(1.5), "1.5")
+        self.assertEqual(format_number(1.2345), "1.23")
+
+    def test_large_numbers_use_scientific_notation(self) -> None:
+        self.assertIn("e", format_number(2_500_000))
+
+
