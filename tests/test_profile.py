@@ -83,3 +83,38 @@ class NumberFormatTests(unittest.TestCase):
         self.assertIn("e", format_number(2_500_000))
 
 
+class QualityScoreTests(unittest.TestCase):
+    def test_perfect_column(self) -> None:
+        self.assertEqual(
+            score_quality(null_pct=0, confidence=1.0, outlier_pct=0, distinct=10, is_numeric=True),
+            100.0,
+        )
+
+    def test_missing_values_cost_completeness(self) -> None:
+        score = score_quality(
+            null_pct=50, confidence=1.0, outlier_pct=0, distinct=10, is_numeric=True
+        )
+        self.assertAlmostEqual(score, 80.0)
+
+    def test_constant_column_loses_informativeness(self) -> None:
+        score = score_quality(
+            null_pct=0, confidence=1.0, outlier_pct=0, distinct=1, is_numeric=False
+        )
+        self.assertAlmostEqual(score, 85.0)
+
+    def test_outliers_only_penalise_numeric_columns(self) -> None:
+        numeric = score_quality(
+            null_pct=0, confidence=1.0, outlier_pct=10, distinct=5, is_numeric=True
+        )
+        textual = score_quality(
+            null_pct=0, confidence=1.0, outlier_pct=10, distinct=5, is_numeric=False
+        )
+        self.assertLess(numeric, textual)
+
+    def test_low_confidence_costs_points(self) -> None:
+        self.assertLess(
+            score_quality(null_pct=0, confidence=0.2, outlier_pct=0, distinct=5, is_numeric=True),
+            90.0,
+        )
+
+
