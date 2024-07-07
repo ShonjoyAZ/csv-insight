@@ -230,3 +230,54 @@ class ProfileRowsTests(unittest.TestCase):
         self.assertAlmostEqual(profile.correlation.get("a", "b"), 1.0, places=6)
 
 
+class FixtureProfileTests(unittest.TestCase):
+    def test_clean_fixture(self) -> None:
+        profile = profile_document(load(data_path("clean.csv")))
+        self.assertEqual(profile.row_count, 12)
+        self.assertEqual(profile.column_count, 6)
+        self.assertEqual(profile.delimiter, ",")
+        self.assertEqual(profile.delimiter_name, "comma")
+        self.assertGreaterEqual(profile.quality_score, 90)
+        self.assertEqual(profile.grade, "A")
+        self.assertIsNotNone(profile.correlation)
+
+    def test_ragged_fixture_reports_nulls_and_warnings(self) -> None:
+        profile = profile_document(load(data_path("ragged.csv")))
+        self.assertEqual(profile.ragged_rows, 2)
+        self.assertAlmostEqual(profile.column("city").null_pct, 20.0)
+        self.assertAlmostEqual(profile.column("joined").null_pct, 40.0)
+        self.assertIs(profile.column("joined").type, ColumnType.DATE)
+
+    def test_mixed_fixture(self) -> None:
+        profile = profile_document(load(data_path("mixed.csv")))
+        self.assertIs(profile.column("active").type, ColumnType.BOOLEAN)
+        value = profile.column("value")
+        self.assertIs(value.type, ColumnType.STRING)
+        self.assertLess(value.confidence, 0.5)
+
+    def test_semicolon_fixture(self) -> None:
+        profile = profile_document(load(data_path("semicolon.csv")))
+        self.assertEqual(profile.delimiter, ";")
+        self.assertIs(profile.column("price").type, ColumnType.FLOAT)
+        self.assertAlmostEqual(profile.column("qty").mean, 156.25)
+
+    def test_quoted_newlines_fixture(self) -> None:
+        profile = profile_document(load(data_path("quoted_newlines.csv")))
+        self.assertEqual(profile.row_count, 3)
+        self.assertEqual(profile.column("note").max_length, 22)
+
+    def test_empty_fixture(self) -> None:
+        profile = profile_document(load(data_path("empty.csv")))
+        self.assertEqual(profile.row_count, 0)
+        self.assertEqual(profile.column_count, 0)
+        self.assertEqual(profile.quality_score, 0.0)
+
+    def test_dates_fixture(self) -> None:
+        profile = profile_document(load(data_path("dates.csv")))
+        self.assertIs(profile.column("date").type, ColumnType.DATE)
+
+    def test_bom_fixture_headers_are_clean(self) -> None:
+        profile = profile_document(load(data_path("bom.csv")))
+        self.assertEqual([column.name for column in profile.columns], ["id", "name"])
+
+
