@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.5.0] - 2024-07-07
+
+- test: cover OutlierTests
+- test: cover HistogramTests
+- test: cover NumberFormatTests
+- test: cover QualityScoreTests
+- test: cover ProfileRowsTests
+- test: cover FixtureProfileTests
+- test: cover SerializationTests
+- test: extend profile suite
+
 ## [1.4.0] - 2024-05-18
 
 - feat(infer): add parse_integer
