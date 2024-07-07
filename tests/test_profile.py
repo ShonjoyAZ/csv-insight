@@ -118,3 +118,115 @@ class QualityScoreTests(unittest.TestCase):
         )
 
 
+class ProfileRowsTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.profile = profile_rows(
+            ["id", "name", "score"],
+            [
+                ["1", "Ada", "90.5"],
+                ["2", "Grace", "85.0"],
+                ["3", "Ada", "95.5"],
+                ["4", "", "70.0"],
+            ],
+        )
+
+    def test_row_and_column_counts(self) -> None:
+        self.assertEqual(self.profile.row_count, 4)
+        self.assertEqual(self.profile.column_count, 3)
+
+    def test_types(self) -> None:
+        self.assertIs(self.profile.column("id").type, ColumnType.INTEGER)
+        self.assertIs(self.profile.column("name").type, ColumnType.STRING)
+        self.assertIs(self.profile.column("score").type, ColumnType.FLOAT)
+
+    def test_nulls_and_distinct(self) -> None:
+        name = self.profile.column("name")
+        self.assertEqual(name.null_count, 1)
+        self.assertAlmostEqual(name.null_pct, 25.0)
+        self.assertEqual(name.distinct, 2)
+        self.assertAlmostEqual(name.distinct_pct, 66.67)
+
+    def test_numeric_statistics(self) -> None:
+        score = self.profile.column("score")
+        self.assertEqual((score.min_value, score.max_value), (70.0, 95.5))
+        self.assertAlmostEqual(score.mean, 85.25)
+        self.assertAlmostEqual(score.median, 87.75)
+        self.assertAlmostEqual(score.stdev, 11.034, places=3)
+
+    def test_integer_bounds_stay_integers(self) -> None:
+        self.assertIsInstance(self.profile.column("id").min_value, int)
+
+    def test_string_lengths(self) -> None:
+        name = self.profile.column("name")
+        self.assertEqual((name.min_length, name.max_length), (3, 5))
+        self.assertAlmostEqual(name.mean_length, 3.67, places=2)
+
+    def test_top_values(self) -> None:
+        self.assertEqual(self.profile.column("name").top_values[0], ("Ada", 2))
+        self.assertAlmostEqual(self.profile.column("name").dominant_share, 2 / 3, places=4)
+
+    def test_histogram_available_for_numeric_columns(self) -> None:
+        self.assertTrue(self.profile.column("score").histogram)
+        self.assertEqual(sum(count for _, count in self.profile.column("score").histogram), 4)
+
+    def test_duplicate_rows(self) -> None:
+        profile = profile_rows(["a"], [["1"], ["1"], ["2"]])
+        self.assertEqual(profile.duplicate_rows, 1)
+
+    def test_quality_and_grade(self) -> None:
+        self.assertGreater(self.profile.quality_score, 0)
+        self.assertIn(self.profile.grade, {"A", "B", "C", "D", "F"})
+
+    def test_short_rows_are_padded(self) -> None:
+        profile = profile_rows(["a", "b"], [["1"], ["2", "x"]])
+        self.assertEqual(profile.column("b").null_count, 1)
+
+    def test_boolean_column_mean_is_true_rate(self) -> None:
+        profile = profile_rows(["flag"], [["true"], ["false"], ["yes"], ["no"]])
+        self.assertAlmostEqual(profile.column("flag").mean, 0.5)
+
+    def test_constant_column_flag(self) -> None:
+        profile = profile_rows(["same"], [["x"], ["x"], ["x"]])
+        column = profile.column("same")
+        self.assertEqual(column.distinct, 1)
+        self.assertLess(column.quality_score, 100.0)
+
+    def test_all_empty_column_warning(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", ""], ["2", ""]])
+        self.assertTrue(any("entirely empty" in warning for warning in profile.warnings))
+
+    def test_mixed_type_warning(self) -> None:
+        profile = profile_rows(["v"], [["1"], ["2"], ["3"], ["x"]])
+        self.assertLess(profile.column("v").confidence, 0.5)
+        self.assertTrue(any("mixes values" in warning for warning in profile.warnings))
+
+    def test_no_columns(self) -> None:
+        profile = profile_rows([], [])
+        self.assertEqual(profile.column_count, 0)
+        self.assertEqual(profile.quality_score, 0.0)
+        self.assertTrue(any("no data rows" in warning for warning in profile.warnings))
+
+    def test_truncated_warning(self) -> None:
+        profile = profile_rows(["a"], [["1"]], truncated=True)
+        self.assertTrue(any("row limit" in warning for warning in profile.warnings))
+
+    def test_ragged_warning(self) -> None:
+        profile = profile_rows(["a", "b"], [["1"]], ragged_rows=2, widest_row=4)
+        self.assertTrue(any("header width" in warning for warning in profile.warnings))
+
+    def test_missing_column_lookup_raises(self) -> None:
+        with self.assertRaises(KeyError):
+            self.profile.column("nope")
+
+    def test_correlation_can_be_skipped(self) -> None:
+        profile = profile_rows(
+            ["a", "b"], [["1", "2"], ["2", "4"], ["3", "6"]], correlation=False
+        )
+        self.assertIsNone(profile.correlation)
+
+    def test_correlation_present_for_two_numeric_columns(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", "2"], ["2", "4"], ["3", "6"]])
+        self.assertIsNotNone(profile.correlation)
+        self.assertAlmostEqual(profile.correlation.get("a", "b"), 1.0, places=6)
+
+
