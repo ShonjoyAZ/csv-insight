@@ -351,3 +351,5 @@ class SerializationTests(unittest.TestCase):
             self.assertEqual(variant.grade, grade, score)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
