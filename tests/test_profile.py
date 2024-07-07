@@ -281,3 +281,73 @@ class FixtureProfileTests(unittest.TestCase):
         self.assertEqual([column.name for column in profile.columns], ["id", "name"])
 
 
+class SerializationTests(unittest.TestCase):
+    def test_column_to_dict_round_trip_keys(self) -> None:
+        profile = profile_rows(["a"], [["1"], ["2"]])
+        payload = profile.columns[0].to_dict()
+        self.assertEqual(
+            set(payload),
+            {
+                "name",
+                "position",
+                "type",
+                "confidence",
+                "sampled",
+                "non_null",
+                "null_count",
+                "null_pct",
+                "distinct",
+                "distinct_pct",
+                "distinct_truncated",
+                "min",
+                "max",
+                "mean",
+                "median",
+                "stdev",
+                "outliers",
+                "outlier_pct",
+                "min_length",
+                "max_length",
+                "mean_length",
+                "top_values",
+                "histogram",
+                "quality_score",
+            },
+        )
+        self.assertEqual(payload["type"], "integer")
+
+    def test_dataset_to_dict(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", "2"], ["2", "4"], ["3", "6"]])
+        payload = profile.to_dict()
+        self.assertEqual(payload["rows"], 3)
+        self.assertEqual(payload["grade"], profile.grade)
+        self.assertEqual(len(payload["column_profiles"]), 2)
+        self.assertIn("matrix", payload["correlation"])
+
+    def test_profiles_are_hashable(self) -> None:
+        profile = profile_rows(["a"], [["1"]])
+        hash(profile)
+        self.assertIsInstance(profile.columns[0], ColumnProfile)
+        self.assertIsInstance(profile, DatasetProfile)
+
+    def test_grade_boundaries(self) -> None:
+        base = profile_rows(["a"], [["1"]])
+        for score, grade in [(95, "A"), (85, "B"), (75, "C"), (65, "D"), (10, "F")]:
+            variant = DatasetProfile(
+                path=base.path,
+                encoding=base.encoding,
+                delimiter=base.delimiter,
+                delimiter_name=base.delimiter_name,
+                has_header=base.has_header,
+                row_count=base.row_count,
+                column_count=base.column_count,
+                ragged_rows=0,
+                truncated=False,
+                duplicate_rows=0,
+                columns=base.columns,
+                correlation=None,
+                quality_score=score,
+            )
+            self.assertEqual(variant.grade, grade, score)
+
+
