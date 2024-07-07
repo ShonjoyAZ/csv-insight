@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "csv-insight"
-version = "1.4.0"
+version = "1.5.0"
 description = "Profile CSV files: schema detection, nulls, statistics, histograms, correlation and a quality score"
 readme = "README.md"
 requires-python = ">=3.11"
