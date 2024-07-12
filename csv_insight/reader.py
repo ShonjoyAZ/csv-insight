@@ -30,3 +30,7 @@ _DELIMITER_NAMES = {
 }
 
 
+class CsvError(RuntimeError):
+    """Raised when a file cannot be read as CSV at all."""
+
+
