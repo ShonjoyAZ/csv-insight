@@ -34,3 +34,17 @@ class CsvError(RuntimeError):
     """Raised when a file cannot be read as CSV at all."""
 
 
+@dataclass(frozen=True, slots=True)
+class Dialect:
+    """The parts of a CSV dialect this tool cares about."""
+
+    delimiter: str = DEFAULT_DELIMITER
+    quotechar: str = DEFAULT_QUOTE
+    has_header: bool = True
+
+    @property
+    def delimiter_name(self) -> str:
+        """Human-readable name for the delimiter, e.g. ``comma``."""
+        return _DELIMITER_NAMES.get(self.delimiter, repr(self.delimiter))
+
+
