@@ -48,3 +48,29 @@ class Dialect:
         return _DELIMITER_NAMES.get(self.delimiter, repr(self.delimiter))
 
 
+@dataclass(frozen=True, slots=True)
+class CsvDocument:
+    """A parsed CSV file, header normalized and rows padded to the header."""
+
+    path: Path
+    encoding: str
+    dialect: Dialect
+    headers: tuple[str, ...]
+    rows: tuple[tuple[str, ...], ...]
+    ragged_rows: int = 0
+    widest_row: int = 0
+    truncated: bool = False
+
+    @property
+    def row_count(self) -> int:
+        return len(self.rows)
+
+    @property
+    def column_count(self) -> int:
+        return len(self.headers)
+
+    @property
+    def is_empty(self) -> bool:
+        return not self.headers and not self.rows
+
+
