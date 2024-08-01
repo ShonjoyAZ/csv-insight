@@ -74,3 +74,31 @@ class CsvDocument:
         return not self.headers and not self.rows
 
 
+def detect_encoding(path: str | Path) -> str:
+    """Guess a text encoding from the file's first bytes.
+
+    A BOM wins outright; otherwise UTF-8 is tried strictly and ``latin-1`` is
+    the last resort (it decodes any byte sequence).
+    """
+    with Path(path).open("rb") as handle:
+        sample = handle.read(SAMPLE_CHARS)
+
+    if sample.startswith(b"\xef\xbb\xbf"):
+        return "utf-8-sig"
+    if sample.startswith(b"\xff\xfe") or sample.startswith(b"\xfe\xff"):
+        return "utf-16"
+    if not sample:
+        return "utf-8"
+
+    try:
+        sample.decode("utf-8")
+    except UnicodeDecodeError as error:
+        # A multi-byte character cut in half by the sample window is not a
+        # decoding failure of the file itself.
+        cut_by_window = error.start >= len(sample) - 3 and len(sample) >= SAMPLE_CHARS
+        if cut_by_window or "unexpected end" in error.reason:
+            return "utf-8"
+        return "latin-1"
+    return "utf-8"
+
+
