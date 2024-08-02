@@ -131,3 +131,13 @@ def sniff_dialect(sample: str, *, default: Dialect | None = None) -> Dialect:
     return Dialect(delimiter=delimiter, quotechar=quotechar, has_header=has_header)
 
 
+def _parse_sample(sample: str, delimiter: str, quotechar: str, *, limit: int = 25) -> list[list[str]]:
+    """Parse the first rows of the sample for header inspection."""
+    try:
+        reader = csv.reader(io.StringIO(sample), delimiter=delimiter, quotechar=quotechar)
+        rows = [row for _, row in zip(range(limit), reader) if row]
+    except csv.Error:  # pragma: no cover - defensive
+        return []
+    return rows
+
+
