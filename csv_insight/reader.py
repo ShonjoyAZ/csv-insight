@@ -102,3 +102,32 @@ def detect_encoding(path: str | Path) -> str:
     return "utf-8"
 
 
+def sniff_dialect(sample: str, *, default: Dialect | None = None) -> Dialect:
+    """Detect the delimiter and header presence of a CSV sample."""
+    fallback = default or Dialect()
+    if not sample.strip():
+        return fallback
+    sniffer = csv.Sniffer()
+    try:
+        found = sniffer.sniff(sample, delimiters=DELIMITERS)
+    except csv.Error:
+        # Sniffing fails on irregular files; fall back to counting separators
+        # and the header rule of thumb.
+        delimiter = _guess_delimiter(sample) or fallback.delimiter
+        return Dialect(
+            delimiter=delimiter,
+            quotechar=fallback.quotechar,
+            has_header=looks_like_header(_parse_sample(sample, delimiter, fallback.quotechar)),
+        )
+
+    delimiter = found.delimiter or fallback.delimiter
+    quotechar = found.quotechar or fallback.quotechar
+    try:
+        has_header = sniffer.has_header(sample)
+    except csv.Error:
+        has_header = False
+    if not has_header:
+        has_header = looks_like_header(_parse_sample(sample, delimiter, quotechar))
+    return Dialect(delimiter=delimiter, quotechar=quotechar, has_header=has_header)
+
+
