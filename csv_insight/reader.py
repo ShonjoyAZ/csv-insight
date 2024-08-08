@@ -161,3 +161,18 @@ def looks_like_header(rows: Sequence[Sequence[str]]) -> bool:
     )
 
 
+def _guess_delimiter(sample: str) -> str | None:
+    """Pick the delimiter that splits the sample into the most even columns."""
+    lines = [line for line in sample.splitlines() if line.strip()][:20]
+    if not lines:
+        return None
+    best: tuple[int, str] | None = None
+    for candidate in DELIMITERS:
+        widths = {line.count(candidate) + 1 for line in lines}
+        if len(widths) == 1:
+            width = widths.pop()
+            if width > 1 and (best is None or width > best[0]):
+                best = (width, candidate)
+    return best[1] if best else None
+
+
