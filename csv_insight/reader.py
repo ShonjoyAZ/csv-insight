@@ -141,3 +141,23 @@ def _parse_sample(sample: str, delimiter: str, quotechar: str, *, limit: int = 2
     return rows
 
 
+def looks_like_header(rows: Sequence[Sequence[str]]) -> bool:
+    """Decide whether the first row is a heading row.
+
+    ``csv.Sniffer`` is unreliable on short files, so it is backed up by a rule
+    of thumb: a first row that contains a number or a date is data. Everything
+    else is treated as a header — override with ``--no-header`` for the rare
+    header-less file whose first row is entirely text.
+    """
+    if not rows:
+        return True
+    first = rows[0]
+    if len(rows) == 1:
+        return True
+    if not any(cell.strip() for cell in first):
+        return False
+    return not any(
+        parse_float(cell) is not None or parse_date(cell) is not None for cell in first
+    )
+
+
