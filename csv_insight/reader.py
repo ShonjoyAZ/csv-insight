@@ -176,3 +176,28 @@ def _guess_delimiter(sample: str) -> str | None:
     return best[1] if best else None
 
 
+def normalize_headers(raw: Sequence[str]) -> tuple[str, ...]:
+    """Clean, de-duplicate and fill in header names.
+
+    Strips the BOM, collapses whitespace, replaces blanks with ``column_N`` and
+    suffixes repeats with ``_2``, ``_3``, … so every column has a unique name.
+    """
+    headers: list[str] = []
+    seen: dict[str, int] = {}
+    for index, value in enumerate(raw, start=1):
+        name = (value or "").replace("\r\n", " ").replace("\n", " ").strip()
+        if index == 1:
+            name = name.lstrip(BOM_UTF8)
+        name = " ".join(name.split())
+        if not name:
+            name = f"column_{index}"
+        key = name.lower()
+        if key in seen:
+            seen[key] += 1
+            name = f"{name}_{seen[key]}"
+        else:
+            seen[key] = 1
+        headers.append(name)
+    return tuple(headers)
+
+
