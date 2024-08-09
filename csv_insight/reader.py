@@ -201,3 +201,148 @@ def normalize_headers(raw: Sequence[str]) -> tuple[str, ...]:
     return tuple(headers)
 
 
+class CsvReader:
+    """Streams rows from a CSV file with detection and padding built in."""
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        encoding: str | None = None,
+        delimiter: str | None = None,
+        has_header: bool | None = None,
+    ) -> None:
+        self.path = Path(path)
+        if not self.path.exists():
+            raise CsvError(f"no such file: {self.path}")
+        if not self.path.is_file():
+            raise CsvError(f"not a regular file: {self.path}")
+        self._encoding_override = encoding
+        self._delimiter_override = delimiter
+        self._has_header_override = has_header
+        self._encoding: str | None = None
+        self._dialect: Dialect | None = None
+
+    # -- detection ---------------------------------------------------------
+
+    @property
+    def encoding(self) -> str:
+        if self._encoding is None:
+            self._encoding = self._encoding_override or detect_encoding(self.path)
+        return self._encoding
+
+    def _open_text(self, encoding: str | None = None) -> io.TextIOBase:
+        return self.path.open("r", encoding=encoding or self.encoding, newline="")
+
+    def _sample(self) -> str:
+        with self._open_text() as handle:
+            return handle.read(SAMPLE_CHARS)
+
+    @property
+    def dialect(self) -> Dialect:
+        if self._dialect is None:
+            detected = sniff_dialect(self._sample())
+            delimiter = self._delimiter_override or detected.delimiter
+            has_header = (
+                detected.has_header if self._has_header_override is None else self._has_header_override
+            )
+            self._dialect = Dialect(
+                delimiter=delimiter,
+                quotechar=detected.quotechar or DEFAULT_QUOTE,
+                has_header=has_header,
+            )
+        return self._dialect
+
+    # -- rows --------------------------------------------------------------
+
+    def _raw_rows(self) -> Iterator[list[str]]:
+        dialect = self.dialect
+        try:
+            with self._open_text() as handle:
+                reader = csv.reader(
+                    handle, delimiter=dialect.delimiter, quotechar=dialect.quotechar
+                )
+                for row in reader:
+                    if not row or (len(row) == 1 and not row[0].strip()):
+                        continue
+                    yield row
+        except csv.Error as error:
+            raise CsvError(f"cannot parse {self.path}: {error}") from error
+
+    def iter_rows(self, *, pad: bool = True) -> Iterator[tuple[str, ...]]:
+        """Yield data rows (never the header) as tuples."""
+        rows = self._raw_rows()
+        if self.dialect.has_header:
+            next(rows, None)
+        width = len(self.headers) if pad else 0
+        for row in rows:
+            if pad and width:
+                if len(row) < width:
+                    row = row + [""] * (width - len(row))
+                elif len(row) > width:
+                    row = row[:width]
+            yield tuple(row)
+
+    @property
+    def headers(self) -> tuple[str, ...]:
+        """Header names, generated for header-less files."""
+        rows = self._raw_rows()
+        first = next(rows, None)
+        if first is None:
+            return ()
+        if self.dialect.has_header:
+            return normalize_headers(first)
+        return tuple(f"column_{index}" for index in range(1, len(first) + 1))
+
+    def read(self, *, max_rows: int | None = None) -> CsvDocument:
+        """Read the whole file (up to ``max_rows`` data rows)."""
+        if max_rows is not None and max_rows < 0:
+            raise ValueError("max_rows must not be negative")
+
+        dialect = self.dialect
+        # Read one row past the limit so truncation can be reported accurately.
+        limit = None if max_rows is None else max_rows + (2 if dialect.has_header else 1)
+        raw = list(_take(self._raw_rows(), limit))
+
+        if not raw:
+            return CsvDocument(
+                path=self.path,
+                encoding=self.encoding,
+                dialect=dialect,
+                headers=(),
+                rows=(),
+            )
+
+        if dialect.has_header:
+            headers = normalize_headers(raw[0])
+            data = raw[1:]
+        else:
+            headers = tuple(f"column_{index}" for index in range(1, len(raw[0]) + 1))
+            data = raw
+
+        truncated = False
+        if max_rows is not None and len(data) > max_rows:
+            data = data[:max_rows]
+            truncated = True
+
+        ragged = 0
+        widest = len(headers)
+        padded: list[tuple[str, ...]] = []
+        for row in data:
+            widest = max(widest, len(row))
+            if len(row) != len(headers):
+                ragged += 1
+            padded.append(_pad_row(row, len(headers)))
+
+        return CsvDocument(
+            path=self.path,
+            encoding=dialect_encoding(self.encoding),
+            dialect=dialect,
+            headers=headers,
+            rows=tuple(padded),
+            ragged_rows=ragged,
+            widest_row=widest,
+            truncated=truncated,
+        )
+
+
