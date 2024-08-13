@@ -346,3 +346,10 @@ class CsvReader:
         )
 
 
+def _pad_row(row: Sequence[str], width: int) -> tuple[str, ...]:
+    values = list(row[:width])
+    if len(values) < width:
+        values.extend([""] * (width - len(values)))
+    return tuple(values)
+
+
