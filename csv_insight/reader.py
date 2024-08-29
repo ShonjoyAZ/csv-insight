@@ -365,3 +365,7 @@ def dialect_encoding(encoding: str) -> str:
     return "utf-8 (BOM)" if encoding == "utf-8-sig" else encoding
 
 
+def load(path: str | Path, *, max_rows: int | None = None, **kwargs: object) -> CsvDocument:
+    """Convenience wrapper around :class:`CsvReader`."""
+    reader = CsvReader(path, **kwargs)  # type: ignore[arg-type]
+    return reader.read(max_rows=max_rows)
