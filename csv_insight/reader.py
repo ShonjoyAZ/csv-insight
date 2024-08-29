@@ -353,3 +353,10 @@ def _pad_row(row: Sequence[str], width: int) -> tuple[str, ...]:
     return tuple(values)
 
 
+def _take(iterator: Iterator[list[str]], limit: int | None) -> Iterator[list[str]]:
+    for index, row in enumerate(iterator):
+        if limit is not None and index >= limit:
+            return
+        yield row
+
+
