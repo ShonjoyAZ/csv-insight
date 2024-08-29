@@ -360,3 +360,8 @@ def _take(iterator: Iterator[list[str]], limit: int | None) -> Iterator[list[str
         yield row
 
 
+def dialect_encoding(encoding: str) -> str:
+    """Report the encoding actually used, hiding the BOM-only codec name."""
+    return "utf-8 (BOM)" if encoding == "utf-8-sig" else encoding
+
+
