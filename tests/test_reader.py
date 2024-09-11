@@ -63,3 +63,48 @@ class EncodingTests(unittest.TestCase):
         self.assertEqual(document.rows, (("José",),))
 
 
+class SniffTests(unittest.TestCase):
+    def test_comma_and_header(self) -> None:
+        dialect = sniff_dialect("id,name\n1,Ada\n2,Grace\n")
+        self.assertEqual(dialect.delimiter, ",")
+        self.assertTrue(dialect.has_header)
+        self.assertEqual(dialect.delimiter_name, "comma")
+
+    def test_semicolon(self) -> None:
+        self.assertEqual(sniff_dialect("id;name\n1;Ada\n2;Grace\n").delimiter, ";")
+
+    def test_tab(self) -> None:
+        self.assertEqual(sniff_dialect("id\tname\n1\tAda\n2\tGrace\n").delimiter, "\t")
+
+    def test_pipe_name(self) -> None:
+        dialect = sniff_dialect("id|name\n1|Ada\n2|Grace\n")
+        self.assertEqual(dialect.delimiter, "|")
+        self.assertEqual(dialect.delimiter_name, "pipe")
+
+    def test_empty_sample_uses_default(self) -> None:
+        self.assertEqual(sniff_dialect(""), Dialect())
+
+    def test_numeric_first_row_means_no_header(self) -> None:
+        self.assertFalse(looks_like_header([["1", "Ada"], ["2", "Grace"]]))
+
+    def test_text_first_row_means_header(self) -> None:
+        self.assertTrue(looks_like_header([["id", "name"], ["1", "Ada"]]))
+
+    def test_single_row_is_treated_as_header(self) -> None:
+        self.assertTrue(looks_like_header([["id", "name"]]))
+
+    def test_empty_rows(self) -> None:
+        self.assertTrue(looks_like_header([]))
+
+    def test_blank_first_row_is_data(self) -> None:
+        self.assertFalse(looks_like_header([["", ""], ["1", "2"]]))
+
+    def test_date_first_row_is_data(self) -> None:
+        self.assertFalse(looks_like_header([["2026-01-05", "x"], ["2026-01-06", "y"]]))
+
+    def test_headerless_fixture_is_detected(self) -> None:
+        document = load(data_path("headerless.csv"))
+        self.assertFalse(document.dialect.has_header)
+        self.assertEqual(document.headers, ("column_1", "column_2", "column_3"))
+
+
