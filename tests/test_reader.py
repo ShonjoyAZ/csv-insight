@@ -108,3 +108,17 @@ class SniffTests(unittest.TestCase):
         self.assertEqual(document.headers, ("column_1", "column_2", "column_3"))
 
 
+class HeaderNormalizationTests(unittest.TestCase):
+    def test_strips_bom_and_whitespace(self) -> None:
+        self.assertEqual(normalize_headers(["\ufeffid ", " name"]), ("id", "name"))
+
+    def test_blanks_become_positional_names(self) -> None:
+        self.assertEqual(normalize_headers(["id", "", "  "]), ("id", "column_2", "column_3"))
+
+    def test_duplicates_are_suffixed(self) -> None:
+        self.assertEqual(normalize_headers(["id", "id", "ID"]), ("id", "id_2", "ID_3"))
+
+    def test_collapses_internal_whitespace_and_newlines(self) -> None:
+        self.assertEqual(normalize_headers(["first\nname", "a   b"]), ("first name", "a b"))
+
+
