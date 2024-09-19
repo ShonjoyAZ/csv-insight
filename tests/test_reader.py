@@ -122,3 +122,105 @@ class HeaderNormalizationTests(unittest.TestCase):
         self.assertEqual(normalize_headers(["first\nname", "a   b"]), ("first name", "a b"))
 
 
+class ReaderTests(unittest.TestCase):
+    def test_reads_clean_fixture(self) -> None:
+        document = load(data_path("clean.csv"))
+        self.assertEqual(document.row_count, 12)
+        self.assertEqual(document.column_count, 6)
+        self.assertEqual(document.headers[:2], ("id", "name"))
+        self.assertEqual(document.rows[0], ("1", "Ada Lovelace", "ada@example.com", "36", "98.5", "London"))
+        self.assertEqual(document.ragged_rows, 0)
+        self.assertFalse(document.truncated)
+        self.assertFalse(document.is_empty)
+
+    def test_semicolon_fixture(self) -> None:
+        document = load(data_path("semicolon.csv"))
+        self.assertEqual(document.dialect.delimiter, ";")
+        self.assertEqual(document.rows[1][1], "Gadget")
+
+    def test_quoted_newlines_are_preserved(self) -> None:
+        document = load(data_path("quoted_newlines.csv"))
+        self.assertEqual(document.rows[0][1], "first line\nsecond line")
+        self.assertEqual(document.rows[1][1], "quoted, comma")
+        self.assertEqual(document.rows[2][1], 'He said "hi"')
+
+    def test_ragged_rows_are_padded_and_counted(self) -> None:
+        document = load(data_path("ragged.csv"))
+        self.assertEqual(document.ragged_rows, 2)
+        self.assertEqual(document.widest_row, 5)
+        self.assertEqual(document.rows[1], ("2", "Grace", "", ""))
+        self.assertTrue(all(len(row) == document.column_count for row in document.rows))
+
+    def test_max_rows_truncates(self) -> None:
+        document = load(data_path("clean.csv"), max_rows=3)
+        self.assertEqual(document.row_count, 3)
+        self.assertTrue(document.truncated)
+
+    def test_max_rows_zero(self) -> None:
+        document = load(data_path("clean.csv"), max_rows=0)
+        self.assertEqual(document.row_count, 0)
+        self.assertTrue(document.truncated)
+
+    def test_max_rows_beyond_file_is_not_truncated(self) -> None:
+        document = load(data_path("clean.csv"), max_rows=999)
+        self.assertFalse(document.truncated)
+
+    def test_negative_max_rows_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            load(data_path("clean.csv"), max_rows=-1)
+
+    def test_bom_fixture_has_clean_headers(self) -> None:
+        document = load(data_path("bom.csv"))
+        self.assertEqual(document.encoding, "utf-8 (BOM)")
+        self.assertEqual(document.headers, ("id", "name"))
+
+    def test_empty_file(self) -> None:
+        document = load(data_path("empty.csv"))
+        self.assertTrue(document.is_empty)
+        self.assertEqual(document.headers, ())
+        self.assertEqual(document.rows, ())
+
+    def test_overrides(self) -> None:
+        document = load(data_path("semicolon.csv"), delimiter=";", has_header=False)
+        self.assertFalse(document.dialect.has_header)
+        self.assertEqual(document.headers, ("column_1", "column_2", "column_3", "column_4"))
+        self.assertEqual(document.row_count, 5)
+
+    def test_encoding_override(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "latin.csv"
+            path.write_bytes(b"name\nJos\xe9\n")
+            document = load(path, encoding="latin-1")
+            self.assertEqual(document.encoding, "latin-1")
+
+    def test_missing_file_raises(self) -> None:
+        with self.assertRaises(CsvError):
+            CsvReader("/nonexistent/file.csv")
+
+    def test_directory_raises(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(CsvError):
+                CsvReader(tmp)
+
+    def test_iter_rows_streams_without_reading_everything(self) -> None:
+        reader = CsvReader(data_path("clean.csv"))
+        rows = list(reader.iter_rows())
+        self.assertEqual(len(rows), 12)
+        self.assertEqual(len(rows[0]), len(reader.headers))
+
+    def test_headers_property_matches_read(self) -> None:
+        reader = CsvReader(data_path("dates.csv"))
+        self.assertEqual(reader.headers, load(data_path("dates.csv")).headers)
+
+    def test_blank_lines_are_skipped(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "blanks.csv"
+            path.write_text("id,name\n1,Ada\n\n2,Grace\n", encoding="utf-8")
+            document = load(path)
+            self.assertEqual(document.row_count, 2)
+
+    def test_path_types(self) -> None:
+        document = load(str(data_path("clean.csv")))
+        self.assertEqual(document.path, data_path("clean.csv"))
+
+
