@@ -224,3 +224,5 @@ class ReaderTests(unittest.TestCase):
         self.assertEqual(document.path, data_path("clean.csv"))
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
