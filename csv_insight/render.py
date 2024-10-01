@@ -19,3 +19,11 @@ DEFAULT_BAR_WIDTH = 20
 MAX_CELL = 34
 
 
+def bar(count: int, maximum: int, width: int = DEFAULT_BAR_WIDTH) -> str:
+    """A solid bar proportional to ``count``, never shorter than one block."""
+    if maximum <= 0:
+        return ""
+    filled = max(1, round(count / maximum * width)) if count else 0
+    return BAR_FULL * filled + BAR_EMPTY * (width - filled)
+
+
