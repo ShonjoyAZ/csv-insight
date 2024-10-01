@@ -2,6 +2,17 @@
 
 All notable changes to this project are documented here.
 
+## [1.6.0] - 2024-10-01
+
+- feat(reader): add dialect_encoding
+- feat(reader): add load
+- test: extend reader suite
+- test: cover EncodingTests
+- test: cover SniffTests
+- test: cover HeaderNormalizationTests
+- test: cover ReaderTests
+- test: extend reader suite
+
 ## [1.5.0] - 2024-07-07
 
 - test: cover OutlierTests
