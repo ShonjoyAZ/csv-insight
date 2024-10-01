@@ -27,3 +27,8 @@ def bar(count: int, maximum: int, width: int = DEFAULT_BAR_WIDTH) -> str:
     return BAR_FULL * filled + BAR_EMPTY * (width - filled)
 
 
+def thousands(value: int) -> str:
+    """Format a count with thin separators: ``1200`` → ``1,200``."""
+    return f"{value:,}"
+
+
