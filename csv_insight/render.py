@@ -32,3 +32,10 @@ def thousands(value: int) -> str:
     return f"{value:,}"
 
 
+def _clamp(text: str, width: int = MAX_CELL) -> str:
+    flat = " ".join(str(text).split())
+    if len(flat) <= width:
+        return flat
+    return flat[: width - 1] + "…"
+
+
