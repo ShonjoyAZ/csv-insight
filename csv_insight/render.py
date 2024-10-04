@@ -39,3 +39,31 @@ def _clamp(text: str, width: int = MAX_CELL) -> str:
     return flat[: width - 1] + "…"
 
 
+def box_table(
+    headers: Sequence[str],
+    rows: Sequence[Sequence[str]],
+    *,
+    align_right: Collection[int] = (),
+) -> str:
+    """Draw a table with box-drawing characters."""
+    widths = [len(header) for header in headers]
+    for row in rows:
+        for index, cell in enumerate(row):
+            widths[index] = max(widths[index], len(cell))
+
+    def line(left: str, middle: str, right: str, fill: str = "─") -> str:
+        return left + middle.join(fill * (width + 2) for width in widths) + right
+
+    def cells(values: Sequence[str]) -> str:
+        padded = [
+            value.rjust(widths[index]) if index in align_right else value.ljust(widths[index])
+            for index, value in enumerate(values)
+        ]
+        return "│ " + " │ ".join(padded) + " │"
+
+    output = [line("╭", "┬", "╮"), cells(headers), line("├", "┼", "┤")]
+    output.extend(cells(row) for row in rows)
+    output.append(line("╰", "┴", "╯"))
+    return "\n".join(output)
+
+
