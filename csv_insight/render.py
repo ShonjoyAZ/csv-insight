@@ -79,3 +79,23 @@ def _format_value(value: float | str | None) -> str:
     return format_number(value)
 
 
+def column_rows(profile: DatasetProfile) -> list[list[str]]:
+    """Rows for the main column table."""
+    rows = []
+    for column in profile.columns:
+        nulls = f"{thousands(column.null_count)} ({_percentage(column.null_pct)})"
+        distinct = thousands(column.distinct) + ("+" if column.distinct_truncated else "")
+        confidence = f"{column.confidence:.2f}" + ("*" if column.sampled else "")
+        rows.append(
+            [
+                _clamp(column.name, 22),
+                column.type.value,
+                confidence,
+                nulls,
+                distinct,
+                f"{column.quality_score:.1f}",
+            ]
+        )
+    return rows
+
+
