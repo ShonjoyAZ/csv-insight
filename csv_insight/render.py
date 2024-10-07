@@ -71,3 +71,11 @@ def _percentage(value: float) -> str:
     return f"{value:.1f}%"
 
 
+def _format_value(value: float | str | None) -> str:
+    if value is None:
+        return "—"
+    if isinstance(value, str):
+        return _clamp(value, 18)
+    return format_number(value)
+
+
