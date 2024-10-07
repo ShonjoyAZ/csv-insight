@@ -67,3 +67,7 @@ def box_table(
     return "\n".join(output)
 
 
+def _percentage(value: float) -> str:
+    return f"{value:.1f}%"
+
+
