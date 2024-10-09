@@ -99,3 +99,14 @@ def column_rows(profile: DatasetProfile) -> list[list[str]]:
     return rows
 
 
+def render_columns(profile: DatasetProfile) -> str:
+    """Just the column summary table."""
+    if not profile.columns:
+        return "no columns found"
+    return box_table(
+        ["COLUMN", "TYPE", "CONF", "NULLS", "DISTINCT", "QUALITY"],
+        column_rows(profile),
+        align_right=(2, 5),
+    )
+
+
