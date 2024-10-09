@@ -110,3 +110,27 @@ def render_columns(profile: DatasetProfile) -> str:
     )
 
 
+def render_numeric_stats(profile: DatasetProfile) -> str:
+    """Statistics table for numeric columns."""
+    numeric = [column for column in profile.columns if column.is_numeric and column.non_null]
+    if not numeric:
+        return ""
+    rows = [
+        [
+            _clamp(column.name, 22),
+            _format_value(column.min_value),
+            _format_value(column.max_value),
+            "—" if column.mean is None else format_number(column.mean),
+            "—" if column.median is None else format_number(column.median),
+            "—" if column.stdev is None else format_number(column.stdev),
+            f"{thousands(column.outlier_count)} ({_percentage(column.outlier_pct)})",
+        ]
+        for column in numeric
+    ]
+    return box_table(
+        ["COLUMN", "MIN", "MAX", "MEAN", "MEDIAN", "STDEV", "OUTLIERS"],
+        rows,
+        align_right=(1, 2, 3, 4, 5, 6),
+    )
+
+
