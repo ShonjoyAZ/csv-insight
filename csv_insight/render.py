@@ -134,3 +134,26 @@ def render_numeric_stats(profile: DatasetProfile) -> str:
     )
 
 
+def render_length_stats(profile: DatasetProfile) -> str:
+    """String length table for non-numeric columns."""
+    textual = [
+        column
+        for column in profile.columns
+        if not column.is_numeric and column.min_length is not None
+    ]
+    if not textual:
+        return ""
+    rows = [
+        [
+            _clamp(column.name, 22),
+            str(column.min_length),
+            str(column.max_length),
+            "—" if column.mean_length is None else format_number(column.mean_length),
+        ]
+        for column in textual
+    ]
+    return box_table(
+        ["COLUMN", "MIN LEN", "MAX LEN", "MEAN LEN"], rows, align_right=(1, 2, 3)
+    )
+
+
