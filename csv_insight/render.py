@@ -157,3 +157,20 @@ def render_length_stats(profile: DatasetProfile) -> str:
     )
 
 
+def render_histograms(profile: DatasetProfile, *, width: int = DEFAULT_BAR_WIDTH) -> str:
+    """One bar chart per numeric column."""
+    blocks: list[str] = []
+    for column in profile.columns:
+        if not column.is_numeric or not column.histogram:
+            continue
+        maximum = max(count for _, count in column.histogram) or 1
+        lines = [f"{column.name}  ({column.type.value})"]
+        label_width = max(len(label) for label, _ in column.histogram)
+        for label, count in column.histogram:
+            lines.append(
+                f"  {label.rjust(label_width)}  {bar(count, maximum, width)}  {thousands(count)}"
+            )
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
