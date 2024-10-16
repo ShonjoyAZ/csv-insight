@@ -174,3 +174,21 @@ def render_histograms(profile: DatasetProfile, *, width: int = DEFAULT_BAR_WIDTH
     return "\n\n".join(blocks)
 
 
+def render_top_values(profile: DatasetProfile) -> str:
+    """Most frequent values for the non-numeric columns, as one table."""
+    rows: list[list[str]] = []
+    for column in profile.columns:
+        if column.is_numeric or not column.top_values:
+            continue
+        for value, count in column.top_values:
+            share = round(100.0 * count / column.non_null, 1) if column.non_null else 0.0
+            rows.append(
+                [_clamp(column.name, 18), _clamp(value, 28), thousands(count), _percentage(share)]
+            )
+    if not rows:
+        return ""
+    return box_table(
+        ["COLUMN", "VALUE", "COUNT", "SHARE"], rows, align_right=(2, 3)
+    )
+
+
