@@ -192,3 +192,21 @@ def render_top_values(profile: DatasetProfile) -> str:
     )
 
 
+def render_correlation(profile: DatasetProfile) -> str:
+    """Correlation matrix, or a note explaining why there is none."""
+    table = profile.correlation
+    if table is None:
+        numeric = sum(1 for column in profile.columns if column.is_numeric)
+        if numeric < 2:
+            return "not computed (needs at least two numeric columns)"
+        return "not computed (--no-correlation)"
+    headers = ["", *(_clamp(name, 10) for name in table.columns)]
+    rows = []
+    for index, name in enumerate(table.columns):
+        values = [
+            "—" if value is None else f"{value:+.2f}" for value in table.values[index]
+        ]
+        rows.append([_clamp(name, 10), *values])
+    return box_table(headers, rows, align_right=tuple(range(1, len(headers))))
+
+
