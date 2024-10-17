@@ -230,3 +230,9 @@ def fact_rows(profile: DatasetProfile) -> list[list[str]]:
 RULE_WIDTH = 64
 
 
+def section(title: str) -> str:
+    """A titled rule, padded to a consistent width."""
+    head = f"── {title} "
+    return head + "─" * max(3, RULE_WIDTH - len(head))
+
+
