@@ -210,3 +210,23 @@ def render_correlation(profile: DatasetProfile) -> str:
     return box_table(headers, rows, align_right=tuple(range(1, len(headers))))
 
 
+def fact_rows(profile: DatasetProfile) -> list[list[str]]:
+    """The header block: file facts and the overall score."""
+    rows = [
+        ["file", str(profile.path)],
+        ["encoding", profile.encoding],
+        ["delimiter", f"{profile.delimiter!r} ({profile.delimiter_name})"],
+        ["rows", thousands(profile.row_count)],
+        ["columns", thousands(profile.column_count)],
+        ["ragged rows", thousands(profile.ragged_rows)],
+        ["duplicate rows", thousands(profile.duplicate_rows)],
+        ["quality", f"{profile.quality_score:.1f} / 100 (grade {profile.grade})"],
+    ]
+    if profile.truncated:
+        rows.append(["note", "row limit reached; profile covers a prefix of the file"])
+    return rows
+
+
+RULE_WIDTH = 64
+
+
