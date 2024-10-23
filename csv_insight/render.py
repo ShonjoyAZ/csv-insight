@@ -236,3 +236,41 @@ def section(title: str) -> str:
     return head + "─" * max(3, RULE_WIDTH - len(head))
 
 
+def render_report(profile: DatasetProfile) -> str:
+    """The full terminal report."""
+    sections: list[str] = [
+        f"csv-insight · {profile.path.name}",
+        box_table(["FIELD", "VALUE"], fact_rows(profile)),
+        "",
+        section("columns"),
+        render_columns(profile),
+    ]
+
+    numeric = render_numeric_stats(profile)
+    if numeric:
+        sections += ["", section("numeric statistics"), numeric]
+
+    lengths = render_length_stats(profile)
+    if lengths:
+        sections += ["", section("string lengths"), lengths]
+
+    histograms = render_histograms(profile)
+    if histograms:
+        sections += ["", section("histograms"), histograms]
+
+    tops = render_top_values(profile)
+    if tops:
+        sections += ["", section("top values"), tops]
+
+    sections += ["", section("correlation (pearson)"), render_correlation(profile)]
+
+    if profile.warnings:
+        sections += ["", section("warnings")]
+        sections += [f"  ! {message}" for message in profile.warnings]
+
+    if any(column.sampled for column in profile.columns):
+        sections += ["", "* type decided from a sample, confidence verified on every value"]
+
+    return "\n".join(sections)
+
+
