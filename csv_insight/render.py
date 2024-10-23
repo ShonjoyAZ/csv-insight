@@ -274,3 +274,8 @@ def render_report(profile: DatasetProfile) -> str:
     return "\n".join(sections)
 
 
+def render_json(profile: DatasetProfile) -> str:
+    """Machine-readable output."""
+    return json.dumps(profile.to_dict(), indent=2, ensure_ascii=False)
+
+
