@@ -279,3 +279,12 @@ def render_json(profile: DatasetProfile) -> str:
     return json.dumps(profile.to_dict(), indent=2, ensure_ascii=False)
 
 
+def _markdown_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+    lines = [
+        "| " + " | ".join(headers) + " |",
+        "| " + " | ".join("---" for _ in headers) + " |",
+    ]
+    lines += ["| " + " | ".join(row) + " |" for row in rows]
+    return "\n".join(lines)
+
+
