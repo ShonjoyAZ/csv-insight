@@ -29,3 +29,16 @@ from .support import data_path
 from csv_insight.reader import load
 
 
+def sample_profile():
+    return profile_rows(
+        ["id", "city", "price", "note"],
+        [
+            ["1", "London", "19.99", "first"],
+            ["2", "Paris", "249.50", ""],
+            ["3", "London", "7.25", "third"],
+            ["4", "Berlin", "99.00", "fourth"],
+        ],
+        path="sample.csv",
+    )
+
+
