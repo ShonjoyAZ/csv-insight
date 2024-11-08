@@ -288,3 +288,99 @@ def _markdown_table(headers: Sequence[str], rows: Sequence[Sequence[str]]) -> st
     return "\n".join(lines)
 
 
+def render_markdown(profile: DatasetProfile) -> str:
+    """A Markdown report with the same content as the terminal view."""
+    parts: list[str] = [
+        f"# CSV profile: {profile.path.name}",
+        "",
+        f"- **File:** `{profile.path}`",
+        f"- **Encoding:** {profile.encoding}",
+        f"- **Delimiter:** `{profile.delimiter}` ({profile.delimiter_name})",
+        f"- **Rows:** {thousands(profile.row_count)}",
+        f"- **Columns:** {thousands(profile.column_count)}",
+        f"- **Ragged rows:** {thousands(profile.ragged_rows)}",
+        f"- **Duplicate rows:** {thousands(profile.duplicate_rows)}",
+        f"- **Quality:** {profile.quality_score:.1f} / 100 (grade {profile.grade})",
+        "",
+        "## Columns",
+        "",
+        _markdown_table(
+            ["Column", "Type", "Confidence", "Nulls", "Distinct", "Quality"],
+            column_rows(profile),
+        ),
+    ]
+
+    numeric = [column for column in profile.columns if column.is_numeric and column.non_null]
+    if numeric:
+        parts += [
+            "",
+            "## Numeric statistics",
+            "",
+            _markdown_table(
+                ["Column", "Min", "Max", "Mean", "Median", "Stdev", "Outliers"],
+                [
+                    [
+                        column.name,
+                        _format_value(column.min_value),
+                        _format_value(column.max_value),
+                        "—" if column.mean is None else format_number(column.mean),
+                        "—" if column.median is None else format_number(column.median),
+                        "—" if column.stdev is None else format_number(column.stdev),
+                        thousands(column.outlier_count),
+                    ]
+                    for column in numeric
+                ],
+            ),
+        ]
+
+    textual = [c for c in profile.columns if not c.is_numeric and c.min_length is not None]
+    if textual:
+        parts += [
+            "",
+            "## String lengths",
+            "",
+            _markdown_table(
+                ["Column", "Min length", "Max length", "Mean length"],
+                [
+                    [
+                        column.name,
+                        str(column.min_length),
+                        str(column.max_length),
+                        "—" if column.mean_length is None else format_number(column.mean_length),
+                    ]
+                    for column in textual
+                ],
+            ),
+        ]
+
+    histograms = render_histograms(profile)
+    if histograms:
+        parts += ["", "## Histograms", "", "```", histograms, "```"]
+
+    tops = render_top_values(profile)
+    if tops:
+        parts += ["", "## Top values", ""]
+        parts += [f"- {line}" for line in tops.splitlines()]
+
+    parts += ["", "## Correlation (Pearson)", ""]
+    table = profile.correlation
+    if table is None:
+        parts.append(f"_{render_correlation(profile)}_")
+    else:
+        headers = ["", *table.columns]
+        rows = [
+            [
+                name,
+                *["—" if value is None else f"{value:+.2f}" for value in table.values[index]],
+            ]
+            for index, name in enumerate(table.columns)
+        ]
+        parts.append(_markdown_table(headers, rows))
+
+    if profile.warnings:
+        parts += ["", "## Warnings", ""]
+        parts += [f"- {message}" for message in profile.warnings]
+
+    return "\n".join(parts) + "\n"
+
+
