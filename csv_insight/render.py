@@ -384,3 +384,14 @@ def render_markdown(profile: DatasetProfile) -> str:
     return "\n".join(parts) + "\n"
 
 
+def column_type_note(column: ColumnProfile) -> str:
+    """Short explanation of what the inferred type means for this column."""
+    if column.type is ColumnType.INTEGER:
+        return "whole numbers"
+    if column.type is ColumnType.FLOAT:
+        return "decimal numbers"
+    if column.type is ColumnType.BOOLEAN:
+        return "true/false or yes/no"
+    if column.type is ColumnType.DATE:
+        return "parsed as a date or datetime"
+    return "free text"
