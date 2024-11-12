@@ -42,3 +42,20 @@ def sample_profile():
     )
 
 
+class BarTests(unittest.TestCase):
+    def test_full_bar(self) -> None:
+        self.assertEqual(bar(10, 10, 10), BAR_FULL * 10)
+
+    def test_half_bar(self) -> None:
+        self.assertEqual(bar(5, 10, 10), BAR_FULL * 5 + "·" * 5)
+
+    def test_zero_count(self) -> None:
+        self.assertEqual(bar(0, 10, 4), "····")
+
+    def test_zero_maximum(self) -> None:
+        self.assertEqual(bar(3, 0), "")
+
+    def test_small_counts_still_show_a_block(self) -> None:
+        self.assertEqual(bar(1, 1000, 4), BAR_FULL + "···")
+
+
