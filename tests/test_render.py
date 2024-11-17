@@ -183,3 +183,21 @@ class SectionRenderTests(unittest.TestCase):
         self.assertIn("row limit reached", render_report(profile))
 
 
+class JsonTests(unittest.TestCase):
+    def test_json_is_valid_and_complete(self) -> None:
+        rendered = render_json(sample_profile())
+        payload = json.loads(rendered)
+        self.assertEqual(payload["file"], "sample.csv")
+        self.assertEqual(payload["rows"], 4)
+        self.assertEqual(len(payload["column_profiles"]), 4)
+        self.assertIn("correlation", payload)
+
+    def test_json_has_no_ansi_codes(self) -> None:
+        self.assertNotIn("\x1b", render_json(sample_profile()))
+
+    def test_json_handles_unicode(self) -> None:
+        profile = profile_rows(["名前"], [["Ada"], ["Grâce"]])
+        payload = json.loads(render_json(profile))
+        self.assertEqual(payload["column_profiles"][0]["name"], "名前")
+
+
