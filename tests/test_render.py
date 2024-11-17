@@ -87,3 +87,99 @@ class TableTests(unittest.TestCase):
         self.assertEqual(thousands(1200), "1,200")
 
 
+class SectionRenderTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.profile = sample_profile()
+
+    def test_columns_table(self) -> None:
+        rendered = render_columns(self.profile)
+        self.assertIn("COLUMN", rendered)
+        self.assertIn("city", rendered)
+        self.assertIn("integer", rendered)
+
+    def test_columns_of_empty_profile(self) -> None:
+        self.assertEqual(render_columns(profile_rows([], [])), "no columns found")
+
+    def test_column_rows_contain_share_and_confidence(self) -> None:
+        rows = column_rows(self.profile)
+        self.assertTrue(any("1.00" in row for row in rows))
+
+    def test_numeric_stats(self) -> None:
+        rendered = render_numeric_stats(self.profile)
+        self.assertIn("MEDIAN", rendered)
+        self.assertIn("price", rendered)
+        self.assertNotIn("city", rendered)
+
+    def test_numeric_stats_empty_without_numbers(self) -> None:
+        profile = profile_rows(["a"], [["x"], ["y"]])
+        self.assertEqual(render_numeric_stats(profile), "")
+
+    def test_length_stats(self) -> None:
+        rendered = render_length_stats(self.profile)
+        self.assertIn("MIN LEN", rendered)
+        self.assertIn("city", rendered)
+
+    def test_length_stats_empty_without_text(self) -> None:
+        profile = profile_rows(["a"], [["1"], ["2"]])
+        self.assertEqual(render_length_stats(profile), "")
+
+    def test_histograms_only_for_numeric_columns(self) -> None:
+        rendered = render_histograms(self.profile)
+        self.assertIn("price", rendered)
+        self.assertNotIn("city", rendered)
+        self.assertIn(BAR_FULL, rendered)
+
+    def test_top_values_table(self) -> None:
+        rendered = render_top_values(self.profile)
+        self.assertIn("London", rendered)
+        self.assertIn("SHARE", rendered)
+
+    def test_top_values_empty_for_numeric_only(self) -> None:
+        profile = profile_rows(["a"], [["1"], ["2"]])
+        self.assertEqual(render_top_values(profile), "")
+
+    def test_correlation_matrix(self) -> None:
+        rendered = render_correlation(self.profile)
+        self.assertIn("+1.00", rendered)
+
+    def test_correlation_missing(self) -> None:
+        profile = profile_rows(["a"], [["x"], ["y"]])
+        self.assertIn("at least two numeric columns", render_correlation(profile))
+
+    def test_correlation_disabled_message(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", "2"], ["2", "4"], ["3", "6"]], correlation=False)
+        self.assertIn("--no-correlation", render_correlation(profile))
+
+    def test_fact_rows(self) -> None:
+        rows = dict(fact_rows(self.profile))
+        self.assertEqual(rows["rows"], "4")
+        self.assertIn("grade", rows["quality"])
+
+    def test_report_contains_every_section(self) -> None:
+        rendered = render_report(self.profile)
+        for heading in [
+            "csv-insight",
+            "columns",
+            "numeric statistics",
+            "string lengths",
+            "histograms",
+            "top values",
+            "correlation (pearson)",
+        ]:
+            self.assertIn(heading, rendered)
+        self.assertNotIn("\x1b[", rendered)
+
+    def test_report_lists_warnings(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", ""], ["2", ""]])
+        self.assertIn("warnings", render_report(profile))
+        self.assertIn("entirely empty", render_report(profile))
+
+    def test_report_marks_sampled_confidence(self) -> None:
+        profile = profile_rows(["a"], [["1"], ["2"], ["x"]], sample_size=2)
+        self.assertIn("type decided from a sample", render_report(profile))
+
+    def test_report_for_truncated_file(self) -> None:
+        profile = profile_rows(["a"], [["1"]], truncated=True)
+        self.assertIn("row limit reached", render_report(profile))
+
+
