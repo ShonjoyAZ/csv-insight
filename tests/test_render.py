@@ -228,3 +228,11 @@ class MarkdownTests(unittest.TestCase):
         self.assertTrue(render_markdown(sample_profile()).endswith("\n"))
 
 
+class FixtureRenderTests(unittest.TestCase):
+    def test_clean_fixture_report(self) -> None:
+        rendered = render_report(profile_document(load(data_path("clean.csv"))))
+        self.assertIn("clean.csv", rendered)
+        self.assertIn("grade A", rendered)
+        self.assertIn("Ada Lovelace", rendered)
+
+
