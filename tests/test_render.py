@@ -201,3 +201,30 @@ class JsonTests(unittest.TestCase):
         self.assertEqual(payload["column_profiles"][0]["name"], "名前")
 
 
+class MarkdownTests(unittest.TestCase):
+    def test_markdown_structure(self) -> None:
+        rendered = render_markdown(sample_profile())
+        self.assertTrue(rendered.startswith("# CSV profile: sample.csv"))
+        self.assertIn("## Columns", rendered)
+        self.assertIn("## Numeric statistics", rendered)
+        self.assertIn("## Correlation (Pearson)", rendered)
+        self.assertIn("| Column | Type |", rendered)
+
+    def test_markdown_histogram_block(self) -> None:
+        rendered = render_markdown(sample_profile())
+        self.assertIn("## Histograms", rendered)
+        self.assertIn("```", rendered)
+
+    def test_markdown_without_numeric_or_text_columns(self) -> None:
+        rendered = render_markdown(profile_rows([], []))
+        self.assertIn("# CSV profile", rendered)
+        self.assertIn("_not computed", rendered)
+
+    def test_markdown_warnings(self) -> None:
+        profile = profile_rows(["a", "b"], [["1", ""], ["2", ""]])
+        self.assertIn("## Warnings", render_markdown(profile))
+
+    def test_markdown_ends_with_newline(self) -> None:
+        self.assertTrue(render_markdown(sample_profile()).endswith("\n"))
+
+
