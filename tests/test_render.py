@@ -236,3 +236,9 @@ class FixtureRenderTests(unittest.TestCase):
         self.assertIn("Ada Lovelace", rendered)
 
 
+def profile_document(document):
+    from csv_insight.profile import profile_document as build
+
+    return build(document)
+
+
