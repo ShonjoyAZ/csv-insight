@@ -242,3 +242,5 @@ def profile_document(document):
     return build(document)
 
 
+if __name__ == "__main__":  # pragma: no cover
+    unittest.main()
