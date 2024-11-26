@@ -1,0 +1,13 @@
+id,name,email,age,score,city
+1,Ada Lovelace,ada@example.com,36,98.5,London
+2,Grace Hopper,grace@example.com,45,91.0,New York
+3,Alan Turing,alan@example.com,41,88.25,London
+4,Katherine Johnson,katherine@example.com,101,95.0,Hampton
+5,Linus Torvalds,linus@example.com,54,72.5,Helsinki
+6,Barbara Liskov,barbara@example.com,84,89.75,Boston
+7,Edsger Dijkstra,edsger@example.com,72,84.0,Rotterdam
+8,Margaret Hamilton,margaret@example.com,87,97.5,Paoli
+9,Donald Knuth,knuth@example.com,86,93.5,Milwaukee
+10,Radia Perlman,radia@example.com,73,90.0,Portsmouth
+11,Anita Borg,anita@example.com,54,86.5,Chicago
+12,Frances Allen,allen@example.com,88,94.0,Peru
