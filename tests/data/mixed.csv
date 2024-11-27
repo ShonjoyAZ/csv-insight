@@ -1,0 +1,6 @@
+key,value,active,note
+alpha,10,true,first
+beta,n/a,false,second
+gamma,20,true,third
+delta,unknown,yes,
+epsilon,35,no,fifth
