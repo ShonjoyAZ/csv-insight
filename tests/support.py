@@ -15,3 +15,6 @@ def data_path(name: str) -> Path:
     return path
 
 
+def csv_lines(text: str) -> list[str]:
+    """Split a CSV literal into lines, dropping the trailing empty one."""
+    return [line for line in text.strip().splitlines() if line != ""]
