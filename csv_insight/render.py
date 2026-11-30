@@ -73,7 +73,7 @@ def _percentage(value: float) -> str:
 
 def _format_value(value: float | str | None) -> str:
     if value is None:
-        return "—"
+        return "-"
     if isinstance(value, str):
         return _clamp(value, 18)
     return format_number(value)
@@ -120,9 +120,9 @@ def render_numeric_stats(profile: DatasetProfile) -> str:
             _clamp(column.name, 22),
             _format_value(column.min_value),
             _format_value(column.max_value),
-            "—" if column.mean is None else format_number(column.mean),
-            "—" if column.median is None else format_number(column.median),
-            "—" if column.stdev is None else format_number(column.stdev),
+            "-" if column.mean is None else format_number(column.mean),
+            "-" if column.median is None else format_number(column.median),
+            "-" if column.stdev is None else format_number(column.stdev),
             f"{thousands(column.outlier_count)} ({_percentage(column.outlier_pct)})",
         ]
         for column in numeric
@@ -148,7 +148,7 @@ def render_length_stats(profile: DatasetProfile) -> str:
             _clamp(column.name, 22),
             str(column.min_length),
             str(column.max_length),
-            "—" if column.mean_length is None else format_number(column.mean_length),
+            "-" if column.mean_length is None else format_number(column.mean_length),
         ]
         for column in textual
     ]
@@ -204,7 +204,7 @@ def render_correlation(profile: DatasetProfile) -> str:
     rows = []
     for index, name in enumerate(table.columns):
         values = [
-            "—" if value is None else f"{value:+.2f}" for value in table.values[index]
+            "-" if value is None else f"{value:+.2f}" for value in table.values[index]
         ]
         rows.append([_clamp(name, 10), *values])
     return box_table(headers, rows, align_right=tuple(range(1, len(headers))))
@@ -323,9 +323,9 @@ def render_markdown(profile: DatasetProfile) -> str:
                         column.name,
                         _format_value(column.min_value),
                         _format_value(column.max_value),
-                        "—" if column.mean is None else format_number(column.mean),
-                        "—" if column.median is None else format_number(column.median),
-                        "—" if column.stdev is None else format_number(column.stdev),
+                        "-" if column.mean is None else format_number(column.mean),
+                        "-" if column.median is None else format_number(column.median),
+                        "-" if column.stdev is None else format_number(column.stdev),
                         thousands(column.outlier_count),
                     ]
                     for column in numeric
@@ -346,7 +346,7 @@ def render_markdown(profile: DatasetProfile) -> str:
                         column.name,
                         str(column.min_length),
                         str(column.max_length),
-                        "—" if column.mean_length is None else format_number(column.mean_length),
+                        "-" if column.mean_length is None else format_number(column.mean_length),
                     ]
                     for column in textual
                 ],
@@ -371,7 +371,7 @@ def render_markdown(profile: DatasetProfile) -> str:
         rows = [
             [
                 name,
-                *["—" if value is None else f"{value:+.2f}" for value in table.values[index]],
+                *["-" if value is None else f"{value:+.2f}" for value in table.values[index]],
             ]
             for index, name in enumerate(table.columns)
         ]

@@ -6,14 +6,14 @@ A value is tested against five types, from tightest to loosest: ``boolean``,
 
 Roughly:
 
-* ``boolean`` — ``true/false``, ``yes/no``, ``y/n``, ``t/f`` (any case); ``0``
+* ``boolean`` - ``true/false``, ``yes/no``, ``y/n``, ``t/f`` (any case); ``0``
   and ``1`` are deliberately *not* booleans, they are integers.
-* ``integer`` — optional sign followed by digits.
-* ``float`` — anything :func:`float` accepts, as long as it is finite; a
+* ``integer`` - optional sign followed by digits.
+* ``float`` - anything :func:`float` accepts, as long as it is finite; a
   column that also contains integers is promoted from ``integer`` to ``float``.
-* ``date`` — ISO-8601 dates and datetimes, plus a few common unambiguous
+* ``date`` - ISO-8601 dates and datetimes, plus a few common unambiguous
   layouts (``2026/01/31``, ``31 Jan 2026``, ``Jan 31, 2026``).
-* ``string`` — everything else.
+* ``string`` - everything else.
 
 Empty and whitespace-only cells count as nulls and never decide a type.
 """
@@ -191,7 +191,7 @@ class TypeDetector:
         sampled = self.sample_size is not None and self._decided < self._checked
         if chosen is ColumnType.STRING:
             # Confidence for text is "how much of the column is *not* something
-            # more specific" — a half-numeric column is only half understood.
+            # more specific" - a half-numeric column is only half understood.
             typed = max(self._matched[kind] for kind in TYPE_ORDER if kind is not ColumnType.STRING)
             confidence = 1.0 - (typed / self._checked)
         else:
